@@ -72,6 +72,10 @@
 [ext_resource type="Texture2D" path="res://assets/neon_factory/foundry/bedrock_Volcanic basalt • albedo.png" id="Basalt"]
 [ext_resource type="Shader" path="res://assets/neon_factory/foundry/basalt_cut.gdshader" id="CutShader"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+
+[ext_resource type="Script" path="res://scripts/biome_zone.gd" id="CrossingZone"]
+
 [sub_resource type="ShaderMaterial" id="BasaltFace"]
 shader = ExtResource("CutShader")
 shader_parameter/basalt = ExtResource("Basalt")
@@ -112,6 +116,24 @@ size = Vector3(0.79, 8.5, 4.25)
 
 [sub_resource type="BoxShape3D" id="ExtractionEndShape"]
 size = Vector3(0.79, 14, 4.25)
+
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="CrownInspectionRidgeGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="CrownInspectionRidgeGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="CrownInspectionRidgeRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="CrownInspectionRidgeRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="CrownInspectionRidgeCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
 
 [node name="ForgeTitanSector" type="Node3D"]
 metadata/interior_layout = true
@@ -2137,12 +2159,14 @@ width = 4.25
 tint = Color(1, 0.49, 0.19, 1)
 
 [node name="FuelLineLowerEast00" parent="TERRAIN" instance=ExtResource("GroundFloor")]
-position = Vector3(276.2500, -1.25, 0.0000)
-scale = Vector3(1.0000, 1.0000, 1.0000)
+position = Vector3(275.49998, -1.25, 0)
+scale = Vector3(0.74999, 1, 1)
+rotation = Vector3(0, 0, 0.0)
 
 [node name="FuelLineLowerEast01" parent="TERRAIN" instance=ExtResource("GroundFloor")]
-position = Vector3(281.6250, -1.25, 0.0000)
-scale = Vector3(0.7917, 1.0000, 1.0000)
+position = Vector3(282.47502, -0.93, 0)
+scale = Vector3(0.51943, 1, 1)
+rotation = Vector3(0, 0, -0.20683)
 
 [node name="FuelLineReturnRamp" parent="TERRAIN" instance=ExtResource("GroundFloor")]
 position = Vector3(288.5, -0.625, 0)
@@ -2185,6 +2209,17 @@ position = Vector3(280.2, 6.9, 0)
 script = ExtResource("ChestCode")
 collision_layer = 0
 materials = 6
+
+[node name="FuelLineKickBrace" parent="TERRAIN" groups=["route_wall_kick"] instance=ExtResource("Wall")]
+position = Vector3(275.3, 6.29, 0)
+scale = Vector3(1, 0.405, 0.735)
+metadata/from = NodePath("../FuelRepairBalcony")
+metadata/to = NodePath("../FuelLineUpperEast")
+metadata/run_up = -2.25
+
+[node name="Mount" parent="TERRAIN/FuelLineKickBrace" instance=ExtResource("DecorBrace")]
+position = Vector3(0, 0, -2.6)
+scale = Vector3(0.94, 0.94, 0.55)
 
 [node name="Trigger" type="CollisionShape3D" parent="TERRAIN/FuelLineUpperCache"]
 position = Vector3(0.0000, 0.6100, 0.0000)
@@ -2727,12 +2762,13 @@ patrol_model = -1
 patrol_right_limit = 527.0
 
 [node name="Security12" type="CharacterBody3D" parent="Actors" groups=["level_enemies", "damageable_enemies"]]
-position = Vector3(322.0000, 7.0600, 0.0000)
+position = Vector3(319.5, 7.06, 0)
 script = ExtResource("enemy")
 variant = 2
 detachment_sector = 1
 patrol_model = -1
-patrol_right_limit = 527.0
+patrol_left_limit = 317.15
+patrol_right_limit = 321.1
 
 [node name="Security13" type="CharacterBody3D" parent="Actors" groups=["level_enemies", "damageable_enemies"]]
 position = Vector3(374.0000, -0.4400, 0.0000)
@@ -3465,3 +3501,103 @@ variant = 4
 detachment_sector = 1
 patrol_left_limit = -24.7
 patrol_right_limit = -21.8
+
+[node name="HoistAshReturn" type="Node3D" parent="TERRAIN"]
+position = Vector3(-31.5, 0, 0)
+script = ExtResource("HiddenPassage")
+sector = 1
+spans = Array[Vector4]([Vector4(0.0, 3.9, 0, 0), Vector4(3.9, 7.9, 0, 0.18), Vector4(7.9, 11.8, 0.18, 0.18)])
+ceiling = PackedVector2Array(4.0, 2.8, 6.2, 2.5, 8.0, 2.5)
+entry = Vector2(9.6, 3.2)
+rejoin = Vector2(0.3, 0.0)
+reward = Vector2(4.8, 0.04)
+entry_walk_off = 1.55
+baffle = Vector3(6.8, 1.24, 1.55)
+
+[node name="HoistAshReturnCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(-26.7, 0.04, -0.28)
+script = ExtResource("ChestCode")
+sector = 1
+materials = 5
+fixed_blueprint = "bp_01_03"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/HoistAshReturnCache" instance=ExtResource("Chest")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/HoistAshReturnCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="FuelTrenchBurnoff" type="Area3D" parent="TERRAIN"]
+position = Vector3(279.34995, -4.25, 0)
+script = ExtResource("Pit")
+collision_layer = 0
+width = 3.2
+tint = Color(1, 0.51, 0.22, 1)
+molten_visual = true
+shot_height = 4.65
+period = 5.2
+
+[node name="FuelTrenchBurnoffTrap" type="Area3D" parent="TERRAIN"]
+position = Vector3(283.11555, -0.2644, 0)
+script = ExtResource("CrossingZone")
+kind = 4
+dimensions = Vector3(1.73858, 2.4, 2.9)
+tint = Color(1, 0.51, 0.22, 1)
+period = 4.88
+offset = 1.81
+power = 15
+
+[node name="CrownInspectionRidge" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 1
+exploration_branch = true
+spans = Array[Vector4]([Vector4(540.95, 543.05, 72.4, 72.4), Vector4(548.5, 551.4, 74.55, 74.55), Vector4(553.275, 557.925, 76.65, 76.65)])
+entry = Vector2(539.43, 70.7)
+rejoin = Vector2(559.25, 68.1)
+reward = Vector2(549.95, 74.55)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/CrownInspectionRidge"]
+position = Vector3(557.515, 78.12, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/CrownInspectionRidge/ReturnShutter"]
+shape = SubResource("CrownInspectionRidgeGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/CrownInspectionRidge/ReturnShutter"]
+mesh = SubResource("CrownInspectionRidgeGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/CrownInspectionRidge" groups=["factory_shot_relay"]]
+position = Vector3(554.225, 76.81, 0)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("RelayCode")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "CROWN RETURN"
+pressure_plate = true
+pass_shots_through = false
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/CrownInspectionRidge/ReturnControl"]
+shape = SubResource("CrownInspectionRidgeRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/CrownInspectionRidge/ReturnControl"]
+mesh = SubResource("CrownInspectionRidgeRelayMesh")
+
+[node name="CrownInspectionRidgeCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(549.95, 74.55, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("ChestCode")
+sector = 1
+materials = 3
+fixed_blueprint = "bp_01_04"
+
+[node name="Shell" parent="TERRAIN/CrownInspectionRidgeCache" instance=ExtResource("Chest")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/CrownInspectionRidgeCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("CrownInspectionRidgeCacheShape")

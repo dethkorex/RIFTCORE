@@ -95,7 +95,7 @@ func take_damage(amount: float, source_position := Vector3.ZERO) -> void:
 	if active and (exposed or drains.is_empty()):
 		if attack < 0:
 			stagger = 0.13
-		super.take_damage(amount * verdant_damage_taken, source_position)
+		super.take_damage(amount * verdant_damage_taken * (1.22 if exposed else 1.0), source_position)
 
 func apply_burn_tick() -> void:
 	take_damage(burn_power)
@@ -149,17 +149,17 @@ func _physics_process(delta: float) -> void:
 	if attack >= 0:
 		_release()
 		attack = -1
-		phase_time = 1.5 if exposed_left > 0.0 else lerpf(0.69, 0.30, anger) * Difficulty.boss_recovery_scale(difficulty_mode)
+		phase_time = 1.1 if exposed_left > 0.0 else lerpf(0.56, 0.27, anger) * Difficulty.boss_recovery_scale(difficulty_mode)
 		return
 	if summons < 3 and anger > 0.25 + 0.25 * summons:
 		_summon()
-		phase_time = 0.7
+		phase_time = 0.55
 		return
 	attack = pattern % 4
 	pattern += 1
 	strike_dir = facing
 	strike_x = clampf(target.global_position.x, arena_left - 0.7, arena_right + 0.8)
-	phase_time = Difficulty.windup_time(1.08 if attack == 3 else lerpf(0.76, 0.51, anger), difficulty_mode)
+	phase_time = Difficulty.windup_time(0.98 if attack == 3 else lerpf(0.70, 0.48, anger), difficulty_mode)
 	windup_duration = phase_time
 	show_windup(attack, strike_x, strike_dir, phase_time)
 	RiftAudio.play_effect(&"titan_windup")

@@ -65,7 +65,9 @@ func _ready() -> void:
 	sections.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sections.use_hidden_tabs_for_min_size = false
 	sections.add_theme_stylebox_override("panel", UI.frame(Color("101e32"), Color("365d79"), 1))
-	sections.add_theme_stylebox_override("tab_focus", StyleBoxEmpty.new())
+	var tab_focus := UI.profile_frame(Color.TRANSPARENT, UI.CYAN, Vector2.ZERO)
+	tab_focus.draw_center = false
+	sections.add_theme_stylebox_override("tab_focus", tab_focus)
 	sections.add_theme_stylebox_override("tab_selected", UI.frame(Color("34244f"), UI.VIOLET))
 	sections.add_theme_stylebox_override("tab_hovered", UI.frame(Color("34244f"), UI.VIOLET))
 	sections.add_theme_stylebox_override("tab_unselected", UI.frame(Color("12253d"), Color("3b6384")))
@@ -114,7 +116,7 @@ func _ready() -> void:
 		map_tab = sections.get_tab_count() - 1
 	sections.tab_changed.connect(func(tab: int):
 		equipment.visible = tab != map_tab
-		selected_supply = ""
+		cancel_quick_assignment()
 		var focused := get_viewport().gui_get_focus_owner()
 		if focused == null or not focused.is_visible_in_tree():
 			sections.get_tab_bar().grab_focus()
@@ -166,14 +168,18 @@ func select_inventory_item(key: String, equip := false) -> void:
 	var item: Dictionary = inventory_snapshot[key]
 	item_detail.text = "%s ×%d
 %s" % [item.name, item.count, item.detail]
-	if equip:
-		selected_supply = String(item.get("supply", ""))
-		supply_source = item.get("source", &"inventory")
-	if equip and not selected_supply.is_empty():
-		quick_origin = key
-		quick_cancel.show()
-		item_feedback.text = "Assign Quick Slot  ·  %s" % item.name
-		equip_buttons[selected_slot].grab_focus()
+	if not equip:
+		return
+	var next_supply := String(item.get("supply", ""))
+	if next_supply.is_empty():
+		cancel_quick_assignment(true, false)
+		return
+	selected_supply = next_supply
+	supply_source = item.get("source", &"inventory")
+	quick_origin = key
+	quick_cancel.show()
+	item_feedback.text = "Assign Quick Slot  ·  %s" % item.name
+	equip_buttons[selected_slot].grab_focus()
 
 func edit_slot(index: int) -> void:
 	selected_slot = index
@@ -191,7 +197,7 @@ func edit_slot(index: int) -> void:
 		cancel_quick_assignment(false)
 	refresh()
 
-func cancel_quick_assignment(clear_message := true) -> bool:
+func cancel_quick_assignment(clear_message := true, restore_focus := true) -> bool:
 	if selected_supply.is_empty():
 		return false
 	var origin: Button = inventory_tiles.get(quick_origin)
@@ -200,7 +206,7 @@ func cancel_quick_assignment(clear_message := true) -> bool:
 	quick_cancel.hide()
 	if clear_message:
 		item_feedback.text = ""
-	if is_instance_valid(origin):
+	if restore_focus and is_instance_valid(origin) and origin.is_visible_in_tree():
 		origin.grab_focus()
 	return true
 
@@ -258,6 +264,8 @@ func reload_inventory(contents: Dictionary) -> void:
 		var button := equip_buttons[index]
 		var top: Control = buttons[mini(index, buttons.size() - 1)] if not buttons.is_empty() else sections.get_tab_bar()
 		button.focus_neighbor_top = button.get_path_to(top)
+	if not quick_origin.is_empty() and not inventory_tiles.has(quick_origin):
+		cancel_quick_assignment()
 	if not previous_key.is_empty() and sections.get_current_tab_control().name == "Inventory":
 		var target: Button = inventory_tiles.get(previous_key, equip_buttons[selected_slot])
 		target.grab_focus()

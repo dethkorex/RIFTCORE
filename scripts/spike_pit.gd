@@ -6,6 +6,8 @@ extends Area3D
 @export var shot_height := 6.4
 @export var period := 3.8
 @export var molten_visual := false
+@export var launches_flare := true
+@export_range(0, 10) var hazard_sector := 0
 @export var purge_relay: NodePath
 @onready var relief_valve := get_node_or_null(purge_relay) if not purge_relay.is_empty() else null
 
@@ -34,6 +36,13 @@ func _ready() -> void:
 	fall_limit.shape = base
 	fall_limit.position.y = -0.08
 	add_child(fall_limit)
+	if not launches_flare:
+		build_floor_spikes()
+		set_physics_process(false)
+		if not Engine.is_editor_hint():
+			add_to_group(&"pit_flare")
+			body_entered.connect(fall_in)
+		return
 
 	launcher = Node3D.new()
 	add_child(launcher)
@@ -95,6 +104,59 @@ func _ready() -> void:
 		stage = stage.get_parent()
 	if stage:
 		find_operators.call_deferred(stage.get_node("Actors"))
+
+func build_floor_spikes() -> void:
+	# Exterior falls stay open, with no floating tray in the void.
+	if hazard_sector in [6, 8]:
+		return
+	var rail := RiftProjectile.light_paint(Color("242831").lerp(tint, .12), 0.0)
+	var profile := Vector4(0.0, .23, .84, 5.0)
+	var lean := 0.0
+	match hazard_sector:
+		2: # Tapered roots
+			profile = Vector4(.018, .28, 1.06, 7.0)
+			lean = .46
+		3: # Coolant ice
+			profile = Vector4(0.0, .19, 1.09, 4.0)
+			lean = .22
+		4: # Corroded electrode posts
+			profile = Vector4(.12, .17, .84, 8.0)
+		5: # Broken masonry fins
+			profile = Vector4(.09, .31, .76, 4.0)
+			lean = .23
+		7: # BioLab waste fittings
+			profile = Vector4(.095, .17, .70, 8.0)
+		9: # Jagged steel offcuts
+			profile = Vector4(0.0, .32, .91, 3.0)
+			lean = .30
+		10: # Rift growths
+			profile = Vector4(0.0, .28, 1.18, 5.0)
+			lean = .40
+	var tip := CylinderMesh.new()
+	tip.top_radius = profile.x
+	tip.bottom_radius = profile.y
+	tip.height = profile.z
+	tip.radial_segments = int(profile.w)
+	var color := Color("30353b").lerp(tint, .34 if hazard_sector in [3, 10] else .19)
+	tip.material = RiftProjectile.light_paint(color, .12 if hazard_sector == 10 else 0.0)
+	for side in [-1.0, 1.0]:
+		RiftProjectile.part(self, BoxMesh.new(), rail, Vector3(0, -.4, side * .645), Vector3(width + .28, .20, .34))
+	var columns := maxi(3, floori(width / .68))
+	var spikes := MultiMesh.new()
+	spikes.transform_format = MultiMesh.TRANSFORM_3D
+	spikes.mesh = tip
+	spikes.instance_count = columns * 2
+	for column in columns:
+		var x := (float(column) + .5) / columns * width - width * .5
+		for row in 2:
+			var index := column * 2 + row
+			var size_y := .80 + .25 * sin(float(index) * 2.35)
+			var tilt := Basis(Vector3.BACK, sin(float(index) * 1.82) * lean)
+			tilt = tilt.rotated(Vector3.UP, column * .73).scaled_local(Vector3(1, size_y, 1))
+			spikes.set_instance_transform(index, Transform3D(tilt, Vector3(x + (float(row) - .5) * .25, profile.z * size_y * .42 - .31, (float(row) - .5) * 1.29)))
+	var mesh := MultiMeshInstance3D.new()
+	mesh.multimesh = spikes
+	add_child(mesh)
 
 func build_molten_fireball(orange: Color) -> void:
 	var core := SphereMesh.new()

@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://scripts/biome_zone.gd" id="Zone"]
 
+[ext_resource type="PackedScene" path="res://assets/campaign/frozen_reactor/surfaces/shaft.tscn" id="GripArt"]
+
 [sub_resource type="BoxShape3D" id="Step00"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -19,9 +21,6 @@ size = Vector3(4.7, 0.46, 3.2)
 [sub_resource type="BoxShape3D" id="Step02"]
 size = Vector3(4.4, 0.46, 3.2)
 
-[sub_resource type="BoxShape3D" id="Step03"]
-size = Vector3(3.5, 0.46, 3.2)
-
 [sub_resource type="BoxShape3D" id="Step04"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -30,6 +29,9 @@ size = Vector3(3.8, 0.46, 3.2)
 
 [sub_resource type="BoxShape3D" id="Fork01"]
 size = Vector3(4.7, 0.46, 3.2)
+
+[sub_resource type="BoxShape3D" id="GripShape"]
+size = Vector3(0.79, 3.08, 3.12)
 
 [node name="Frost Lens" type="Node3D" groups=["authored_cavern"]]
 metadata/branch_from = 1
@@ -64,16 +66,6 @@ scale = Vector3(1.1, 1, 1)
 [node name="Collider" type="CollisionShape3D" parent="Step02"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("Step02")
-
-[node name="Step03" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
-position = Vector3(19.5, 1.35, 0)
-
-[node name="Deck" parent="Step03" instance=ExtResource("Deck")]
-scale = Vector3(0.875, 1, 1)
-
-[node name="Collider" type="CollisionShape3D" parent="Step03"]
-position = Vector3(0, -0.23, 0)
-shape = SubResource("Step03")
 
 [node name="Step04" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
 position = Vector3(22.0, 0.0, 0)
@@ -129,3 +121,16 @@ dimensions = Vector3(4.42, 1.5, 2.4)
 tint = Color(0.42, 0.88, 1, 1)
 period = 4.75
 offset = 0.37
+
+[node name="CondenserFinGrip" type="StaticBody3D" parent="." groups=["route_wall_kick"]]
+position = Vector3(12.7, 3.76, 0)
+metadata/from = NodePath("../Step02")
+metadata/to = NodePath("../Fork01")
+metadata/run_up = 1.15
+
+[node name="Rib" parent="CondenserFinGrip" instance=ExtResource("GripArt")]
+position = Vector3(0, 0, -1.19)
+scale = Vector3(1, 0.724706, 1.402)
+
+[node name="Collider" type="CollisionShape3D" parent="CondenserFinGrip"]
+shape = SubResource("GripShape")

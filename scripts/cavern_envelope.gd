@@ -4,6 +4,7 @@ extends Node3D
 ## Cross-sections are authored in metres. The front stays open to the side camera.
 @export var ceiling := PackedVector2Array()
 @export var lower_edge := -8.0
+@export_range(.4, 8.0, .05) var roof_thickness := 3.4
 @export var rock: Texture2D
 @export var stone_tint := Color(.60, .63, .68)
 
@@ -36,13 +37,14 @@ func _ready() -> void:
 		var rear_b := Vector3(b.x, b.y, -4.05)
 		quad(surface, rear_a, rear_b, front_b, front_a)
 		quad(surface, front_a, front_b, front_b + Vector3(0, .37, .26), front_a + Vector3(0, .37, .26))
-		quad(surface, front_a + Vector3(0, .37, .26), front_b + Vector3(0, .37, .26), front_b + Vector3(0, 3.4, .06), front_a + Vector3(0, 3.4, .06))
+		quad(surface, front_a + Vector3(0, .37, .26), front_b + Vector3(0, .37, .26), front_b + Vector3(0, roof_thickness, .06), front_a + Vector3(0, roof_thickness, .06))
 		for band in 6:
 			var ra := wall_sample(a, i - 1, band)
 			var rb := wall_sample(b, i, band)
 			quad(surface, ra, rb, wall_sample(b, i, band + 1), wall_sample(a, i - 1, band + 1))
 		var volume := ConvexPolygonShape3D.new()
-		volume.points = PackedVector3Array([front_a, front_b, rear_a, rear_b, front_a + Vector3.UP * 3.4, front_b + Vector3.UP * 3.4, rear_a + Vector3.UP * 3.4, rear_b + Vector3.UP * 3.4])
+		var roof_cap := Vector3.UP * roof_thickness
+		volume.points = PackedVector3Array([front_a, front_b, rear_a, rear_b, front_a + roof_cap, front_b + roof_cap, rear_a + roof_cap, rear_b + roof_cap])
 		var collision := CollisionShape3D.new()
 		collision.shape = volume
 		roof.add_child(collision)

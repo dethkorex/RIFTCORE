@@ -6,8 +6,8 @@ const Vine := preload("res://scripts/climb_vine.gd")
 const Chamfer := preload("res://scripts/factory_chamfer.gd")
 
 enum Hatch { LEFT, CENTER, RIGHT }
-const OPENING_WIDTH := 1.02
-const OPENING_DEPTH := 1.12
+const OPENING_WIDTH := 1.34
+const OPENING_DEPTH := 1.38
 
 @export var hatch: Hatch = Hatch.CENTER:
 	set(value):
@@ -85,7 +85,7 @@ func rebuild() -> void:
 	climb.position = Vector3(hatch_x, -climb_height, 0)
 	climb.set("rise", climb_height)
 	climb.set_meta("hatch_exit", -1.0 if hatch == Hatch.RIGHT else 1.0)
-	climb.set_meta("hatch_landing_distance", half_opening + 0.48)
+	climb.set_meta("hatch_half_width", half_opening)
 	climb.set_meta("hatch_support", build_hatch_support(hatch_x))
 	assembly.add_child(climb)
 	climb.add_to_group(&"factory_ladder")

@@ -302,7 +302,7 @@ func show_page(next: String) -> void:
 		"Account Settings":
 			SocialPanel.build_account_settings(self, columns)
 		"Cosmetics":
-			build_cosmetics(columns)
+			build_cosmetics(columns, selected_tab)
 		"Achievements":
 			build_achievements(columns)
 		"Notifications":
@@ -719,7 +719,7 @@ func describe_profile_save(panel: VBoxContainer, data: Dictionary, source: Strin
 		UI.label(panel, "Operator %02d  ·  Lv. %d" % [number, level], 19, UI.CYAN)
 		UI.label(panel, "%d / %d operator slots in use" % [ops.size(), ManualSave.SLOT_COUNT], 17, UI.MUTED)
 
-func build_cosmetics(columns: HBoxContainer) -> void:
+func build_cosmetics(columns: HBoxContainer, station_tab: Button) -> void:
 	var left := UI.profile_panel(columns)
 	var stage_heading := UI.profile_label(left, "", 23, UI.CYAN)
 	var stage := Control.new()
@@ -778,7 +778,6 @@ func build_cosmetics(columns: HBoxContainer) -> void:
 	var options := scroll_entries(wardrobe)
 	options.add_theme_constant_override("separation", 5)
 	var scroll := options.get_parent() as ScrollContainer
-	UI.make_readable_scroll(scroll)
 	var scrollbar := scroll.get_v_scroll_bar()
 	for style in ["grabber", "grabber_highlight", "grabber_pressed"]:
 		scrollbar.add_theme_stylebox_override(style, UI.profile_frame(Color("659fbb") if style == "grabber" else UI.CYAN, Color.TRANSPARENT, Vector2(3, 0)))
@@ -901,10 +900,31 @@ func build_cosmetics(columns: HBoxContainer) -> void:
 		wardrobe_section(options, "PREVIOUSLY OWNED FINISHES")
 		for id in legacy:
 			add_finish.call(id, "Previously unlocked.")
+	var shortcuts_by_section: Array[Button] = [appearance]
 	for section: VBoxContainer in [milestone, expert]:
 		var jump := UI.button(shortcuts, "Milestone" if section == milestone else "Expert", func(): scroll.ensure_control_visible(section), false, 34, false)
 		jump.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		UI.profile_button(jump)
+		shortcuts_by_section.append(jump)
+	var first_finish: Button = entries[""]
+	if not slot.disabled:
+		slot.focus_neighbor_right = slot.get_path_to(frame_picker)
+		frame_picker.focus_neighbor_left = frame_picker.get_path_to(slot)
+	if station_tab:
+		slot.focus_neighbor_top = slot.get_path_to(station_tab)
+		frame_picker.focus_neighbor_top = frame_picker.get_path_to(station_tab)
+		var picker := frame_picker if slot.disabled else slot
+		station_tab.focus_neighbor_bottom = station_tab.get_path_to(picker)
+	frame_picker.focus_neighbor_bottom = frame_picker.get_path_to(first_finish)
+	first_finish.focus_neighbor_top = first_finish.get_path_to(frame_picker)
+	first_finish.focus_neighbor_left = first_finish.get_path_to(finish_model)
+	finish_model.focus_neighbor_right = finish_model.get_path_to(first_finish)
+	for index in shortcuts_by_section.size():
+		var shortcut := shortcuts_by_section[index]
+		var below := shortcuts_by_section[index + 1] if index + 1 < shortcuts_by_section.size() else finish_model as Control
+		shortcut.focus_neighbor_bottom = shortcut.get_path_to(below)
+		below.focus_neighbor_top = below.get_path_to(shortcut)
+		shortcut.focus_neighbor_right = shortcut.get_path_to(frame_picker)
 	preview.call(account.display_skin(slot.get_selected_id()))
 	if not slot.disabled:
 		slot.grab_focus()
@@ -1138,6 +1158,10 @@ func build_tutorials(columns: HBoxContainer) -> void:
 		var button := UI.button(choices, FieldManual.TOPICS[index][0], func(): buttons[index].grab_focus(), false, 33)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.focus_entered.connect(select.bind(index))
+		if not buttons.is_empty():
+			var previous := buttons.back() as Button
+			button.focus_neighbor_top = button.get_path_to(previous)
+			previous.focus_neighbor_bottom = previous.get_path_to(button)
 		buttons.append(button)
 	select.call(tutorial_topic)
 	buttons[tutorial_topic].grab_focus()
@@ -1408,6 +1432,8 @@ func build_save_slots(columns: HBoxContainer) -> void:
 		return
 	var cards: Array[Button] = []
 	var saves: Array[ConfigFile] = []
+	var previews: Array[Control] = []
+	previews.resize(ManualSave.SLOT_COUNT)
 	for number in range(1, ManualSave.SLOT_COUNT + 1):
 		var saved := ManualSave.read_slot(number)
 		saves.append(saved)
@@ -1423,6 +1449,7 @@ func build_save_slots(columns: HBoxContainer) -> void:
 			model.skin = account.display_skin(number) if account else ""
 			model.frame = account.display_frame(number) if account else ""
 			operator_card.add_child(model)
+			previews[number - 1] = model
 			UI.label(operator_card, operator_name(saved), 25)
 			UI.label(operator_card, operator_facts(saved)[2], 17, UI.MUTED)
 		else:
@@ -1478,7 +1505,26 @@ func build_save_slots(columns: HBoxContainer) -> void:
 		if index + 1 < cards.size():
 			action.focus_neighbor_right = action.get_path_to(cards[index + 1])
 		action.focus_neighbor_top = action.get_path_to(manage)
-		action.focus_entered.connect(func(): manage.focus_neighbor_bottom = manage.get_path_to(action))
+		if saves[number - 1]:
+			action.focus_next = action.get_path_to(manage)
+			var next_card := cards[index + 1] if index + 1 < cards.size() else null
+			var model := previews[number - 1]
+			model.focus_neighbor_bottom = model.get_path_to(action)
+			action.focus_entered.connect(func():
+				manage.focus_neighbor_top = manage.get_path_to(model)
+				manage.focus_neighbor_bottom = manage.get_path_to(action)
+				manage.focus_previous = manage.get_path_to(action)
+				manage.focus_next = manage.get_path_to(next_card) if next_card else NodePath()
+			)
+	if station_panel and active_slot > 0 and active_slot <= previews.size() and previews[active_slot - 1]:
+		var active := previews[active_slot - 1]
+		for card in cards:
+			var number: int = card.get_meta(&"operator_slot")
+			if abs(number - active_slot) == 1:
+				var side := SIDE_LEFT if number > active_slot else SIDE_RIGHT
+				var opposite := SIDE_RIGHT if side == SIDE_LEFT else SIDE_LEFT
+				card.set_focus_neighbor(side, card.get_path_to(active))
+				active.set_focus_neighbor(opposite, active.get_path_to(card))
 	var target: Button
 	for action in cards:
 		if action.get_meta(&"operator_slot") == displayed_operator:
@@ -1685,6 +1731,10 @@ func build_shop(columns: HBoxContainer) -> void:
 		button.focus_neighbor_bottom = button.get_path_to(buy)
 	buttons["minus"] = minus
 	buttons["plus"] = plus
+	minus.focus_neighbor_right = minus.get_path_to(plus)
+	plus.focus_neighbor_left = plus.get_path_to(minus)
+	plus.focus_neighbor_right = plus.get_path_to(max_button)
+	max_button.focus_neighbor_left = max_button.get_path_to(plus)
 	buy.focus_neighbor_top = buy.get_path_to(plus)
 
 	var reveal := func(id: String):
@@ -1703,7 +1753,7 @@ func build_shop(columns: HBoxContainer) -> void:
 		price_value.text = "%d bolts" % profile.supply_price(id)
 		owned.text = str(profile.supply_owned(id))
 		quantity.text = "1"
-		for control in [minus, plus, max_button, buy]:
+		for control in [minus, buy]:
 			control.focus_neighbor_left = control.get_path_to(rows[id])
 		adjust.call(0)
 

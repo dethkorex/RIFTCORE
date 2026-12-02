@@ -49,6 +49,8 @@ func run() -> void:
 			for index in actor.get_slide_collision_count():
 				print(actor.get_slide_collision(index).get_collider().get_path())
 		check(crossed, "Act %d can pass the bulkhead from the upper approach" % act)
+		if act == 2:
+			await check_vine_cradle(actor, room)
 		var pod_zone = room.get_node("MergeField" if act == 1 else "SumpField")
 		actor.remote_axis.x = 0
 		actor.set_physics_process(false)
@@ -61,3 +63,23 @@ func run() -> void:
 		stage.queue_free()
 		await wait_ticks(4)
 	finish(failures)
+
+func check_vine_cradle(actor, room: Node3D) -> void:
+	var hatch := room.get_node("VineCradleClimb") as Node3D
+	var vine := hatch.get_node("Assembly/Climb") as Node3D
+	actor.reset_predicted_position(vine.global_position + Vector3.UP * .87, Vector3.ZERO, 1.0)
+	actor.remote_axis = Vector2.ZERO
+	await wait_ticks(8)
+	check(actor.grounded(), "Vine climb starts on the cradle floor")
+	actor.remote_axis.y = 1.0
+	await wait_ticks(110)
+	actor.remote_axis.y = 0.0
+	await wait_ticks(15)
+	check(actor.grounded() and not is_instance_valid(actor.ladder) and absf(actor.global_position.y - hatch.global_position.y - .85) < .15,
+		"The vine reaches an open landing at the upper gallery")
+	actor.reset_predicted_position(hatch.global_position + Vector3(-2.8, .87, 0), Vector3.ZERO, 1.0)
+	await wait_ticks(8)
+	actor.remote_axis.x = 1.0
+	await wait_ticks(47)
+	check(actor.grounded() and actor.global_position.x > hatch.global_position.x + hatch.deck_width * .5,
+		"The upper gallery can be crossed over the hatch on foot")

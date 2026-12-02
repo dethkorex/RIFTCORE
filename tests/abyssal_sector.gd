@@ -22,9 +22,11 @@ func run() -> void:
 		var actor=game.player
 		for node in stage.get_node("Actors").get_children():
 			node.set_physics_process(false)
-			if node!=actor: node.collision_layer=0
+			if node != actor and node is CollisionObject3D:
+				node.collision_layer = 0
 		actor.remote_input=true
 		actor.invulnerable_time=10000
+		actor.pit_floor_y = -INF
 		await physics_frame
 		check(stage.decks.size()>50,"act %d retains a substantial multi-storey route"%act)
 		check(game.camera_rig.max_x>620,"act %d retains the original map length"%act)
@@ -42,7 +44,7 @@ func run() -> void:
 			check(game.gate_relays.interact(actor,false),"act %d relay can be activated on its landing"%act)
 		check(game.gate_relays.complete(),"act %d both relays unlock the boss door"%act)
 		# Real CharacterBody movement under the authored current; no teleport during ascent.
-		var jet=get_nodes_in_group(&"abyssal_current")[0]
+		var jet = get_nodes_in_group(&"abyssal_current").filter(func(current): return current.direction == Vector3.UP)[0]
 		actor.global_position=jet.global_position-Vector3.UP*(jet.dimensions.y*.5-.90)
 		actor.velocity=Vector3.ZERO
 		actor.remote_axis=Vector2.ZERO
@@ -82,6 +84,13 @@ func run() -> void:
 			var crossed: bool = await jump(actor, cavern_branch[i], cavern_branch[i+1])
 			if not crossed: crossed = await jump(actor, cavern_branch[i], cavern_branch[i+1], 1.9)
 			check(crossed, "act %d turbine chamber landing %d" % [act, i])
+		var service_branch := [Vector3(523,5.1,4), Vector3(516,7.1,4.2), Vector3(509,9.15,4.4), Vector3(501,10.9,5.2)] if act == 1 else [Vector3(564,6.15,5.5), Vector3(556,8.25,4.8), Vector3(548,10.35,5), Vector3(539,12.1,5.5)]
+		var vault = stage.get_node_or_null("TERRAIN/PressureCache%d_8" % act)
+		check(is_instance_valid(vault) and not vault.fixed_blueprint.is_empty(), "act %d upper vault has a guaranteed recipe" % act)
+		for i in range(service_branch.size() - 1):
+			var crossed: bool = await jump(actor, service_branch[i], service_branch[i + 1])
+			if not crossed: crossed = await jump(actor, service_branch[i], service_branch[i + 1], 1.9)
+			check(crossed, "act %d climbs to the upper service vault, jump %d" % [act, i + 1])
 		var branch: Array = [Vector3(499,3.8,10),Vector3(506.75,6,5),Vector3(497,8.2,5),Vector3(486,10.4,7),Vector3(473,12.6,9),Vector3(460,14.8,8)] if act==1 else [Vector3(70,9.8,8),Vector3(80,12,5),Vector3(70,14.2,8),Vector3(56,16.4,10),Vector3(42,16.4,8),Vector3(28,16.4,8),Vector3(16,16.4,8)]
 		for i in range(branch.size()-1):
 			var reached: bool=await jump(actor,branch[i],branch[i+1])

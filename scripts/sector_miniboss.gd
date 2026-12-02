@@ -184,7 +184,7 @@ func take_damage(amount: float, source_position := Vector3.ZERO) -> void:
 		if jungle_rig:
 			if not exposed or invulnerable_time > 0.0 or health <= 0.0 or amount <= 0.0:
 				return
-			amount *= briar_damage_taken
+			amount *= briar_damage_taken * 1.18
 			if root_phase < BRIAR_ARMOR_THRESHOLDS.size():
 				var limit := max_health * float(BRIAR_ARMOR_THRESHOLDS[root_phase])
 				if health - amount <= limit:
@@ -250,7 +250,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		strike()
 		attack = ""
-		cooldown = (0.72 if health > max_health * 0.55 else 0.42) * Difficulty.boss_recovery_scale(difficulty_mode, true)
+		cooldown = (0.57 if health > max_health * 0.55 else 0.35) * Difficulty.boss_recovery_scale(difficulty_mode, true)
 
 func grow_seed_anchor() -> void:
 	exposed = false
@@ -358,7 +358,7 @@ func telegraph() -> void:
 	turn += 1
 	aim = target.global_position
 	locked_direction = facing
-	cooldown = Difficulty.windup_time(0.82 if attack == "signature" else 0.63, difficulty_mode)
+	cooldown = Difficulty.windup_time(0.76 if attack == "signature" else 0.56, difficulty_mode)
 	windup_duration = cooldown
 	zones.clear()
 	if jungle_rig:

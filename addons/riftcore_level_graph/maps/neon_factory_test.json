@@ -1,5 +1,15 @@
 {
 	"rooms": {
+		"quench_gauge_walk": {
+			"notes": "Climb from the intake landing to the gauge walk. The last shot relay opens the return to the pressure house apron.",
+			"path": "TERRAIN/QuenchGaugeWalk",
+			"position": [
+				167,
+				-86
+			],
+			"title": "Quench Gauge Walk",
+			"type": "Reward"
+		},
 		"cavern": {
 			"notes": "Follow the lower basalt bore through the fissures, or climb to the chimney cache.",
 			"path": "TERRAIN/CoolingCaverns",
@@ -49,6 +59,13 @@
 			],
 			"title": "Crane Ledges",
 			"type": "Route"
+		},
+		"crane_loft": {
+			"notes": "Wall-kick off the crane brace from the suspended grate to the maintenance cache, then drop forward to the repair approach.",
+			"path": "TERRAIN/CraneInspectionLoft",
+			"position": [2630.0, -175.0],
+			"title": "Crane Inspection Loft",
+			"type": "Reward"
 		},
 		"exit": {
 			"notes": "Unlocked after defeating Kiln Warden. End of Act I at 393.4 m.",
@@ -260,6 +277,13 @@
 			"title": "Service Trench",
 			"type": "Route"
 		},
+		"gauge_underpass": {
+			"notes": "Step back off the outlet bridge to find the pressure gallery below. Jump the break and descend west into the service trench.",
+			"path": "TERRAIN/PressureGaugeUnderpass",
+			"position": [-265.0, 435.0],
+			"title": "Pressure Gauge Underpass",
+			"type": "Reward"
+		},
 		"apron": {
 			"notes": "The upper bridge and trench rejoin below the outlet.",
 			"path": "TERRAIN/IntakeDeck00",
@@ -272,6 +296,8 @@
 		}
 	},
 	"routes": [
+		["apron", "quench_gauge_walk"],
+		["quench_gauge_walk", "apron"],
 		[
 			"furnace",
 			"gantry"
@@ -280,6 +306,8 @@
 			"furnace",
 			"vent"
 		],
+		["upper", "gauge_underpass"],
+		["gauge_underpass", "lower"],
 		[
 			"gantry",
 			"shaft"
@@ -322,6 +350,14 @@
 		],
 		[
 			"crane",
+			"repair"
+		],
+		[
+			"crane",
+			"crane_loft"
+		],
+		[
+			"crane_loft",
 			"repair"
 		],
 		[

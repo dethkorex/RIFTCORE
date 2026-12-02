@@ -47,6 +47,8 @@
 
 [ext_resource type="PackedScene" path="res://assets/campaign/machine_jungle/caverns/hollow_nursery.tscn" id="Authored8"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+
 [sub_resource type="Environment" id="JungleLight"]
 background_mode = 1
 background_color = Color(0.018, 0.07, 0.055, 1)
@@ -126,10 +128,10 @@ size = Vector3(4.906, 0.28, 4.8)
 size = Vector3(6.0593, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0071"]
-size = Vector3(6.0593, 0.46, 4.8)
+size = Vector3(3.19115, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0074"]
-size = Vector3(6.0593, 0.46, 4.8)
+size = Vector3(2.87811, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0077"]
 size = Vector3(5.806, 0.46, 4.8)
@@ -534,10 +536,10 @@ size = Vector3(4.656, 0.84, 4.8)
 size = Vector3(6.406, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0705"]
-size = Vector3(4.656, 0.84, 4.8)
+size = Vector3(3.243, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0708"]
-size = Vector3(4.656, 0.84, 4.8)
+size = Vector3(2.93127, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0711"]
 size = Vector3(5.306, 0.46, 4.8)
@@ -606,10 +608,10 @@ size = Vector3(0.79, 2.6, 4)
 size = Vector3(7.906, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0810"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(2.67299, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0813"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(2.35558, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0836"]
 size = Vector3(7.206, 0.84, 4.8)
@@ -712,6 +714,27 @@ size = Vector3(7.5765, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="DepthShape_0019"]
 size = Vector3(8.6824, 0.84, 4.8)
+
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="RootCrownSplitTread"]
+size = Vector3(2.15, 0.52, 4.8)
+
+[sub_resource type="BoxShape3D" id="RootCanopySpurGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="RootCanopySpurGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="RootCanopySpurRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="RootCanopySpurRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="RootCanopySpurCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
 
 [node name="MachineJungle" type="Node3D"]
 metadata/interior_layout = true
@@ -1273,24 +1296,24 @@ position = Vector3(0, -0.23, 0)
 shape = SubResource("BoxShape3D_0068")
 
 [node name="MiddleWest01" type="StaticBody3D" parent="TERRAIN/Room02_Switchback" groups=["factory_drop_through"]]
-position = Vector3(66.28, 5.425, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(64.84592, 5.425, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room02_Switchback/MiddleWest01" instance=ExtResource("RCDeck")]
-scale = Vector3(1.0089, 0.54762, 1)
+scale = Vector3(0.53186, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Switchback/MiddleWest01"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("BoxShape3D_0071")
 
 [node name="MiddleWest02" type="StaticBody3D" parent="TERRAIN/Room02_Switchback" groups=["factory_drop_through"]]
-position = Vector3(72.333, 5.425, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(73.92707, 5.525, 0)
+rotation = Vector3(0, 0, -0.06955)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room02_Switchback/MiddleWest02" instance=ExtResource("RCDeck")]
-scale = Vector3(1.0089, 0.54762, 1)
+scale = Vector3(0.47968, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Switchback/MiddleWest02"]
 position = Vector3(0, -0.23, 0)
@@ -3397,24 +3420,24 @@ position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0702")
 
 [node name="RightApron00" type="StaticBody3D" parent="TERRAIN/Room06_Lift"]
-position = Vector3(402.02, 4.625, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(401.31349, 4.625, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room06_Lift/RightApron00" instance=ExtResource("RCDeck")]
-scale = Vector3(0.775, 1, 1)
+scale = Vector3(0.5405, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room06_Lift/RightApron00"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0705")
 
 [node name="RightApron01" type="StaticBody3D" parent="TERRAIN/Room06_Lift"]
-position = Vector3(406.68, 4.625, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(407.54649, 4.735, 0)
+rotation = Vector3(0, 0, -0.07512)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room06_Lift/RightApron01" instance=ExtResource("RCDeck")]
-scale = Vector3(0.775, 1, 1)
+scale = Vector3(0.48855, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room06_Lift/RightApron01"]
 position = Vector3(0, -0.42, 0)
@@ -3776,24 +3799,24 @@ position = Vector3(0, 0.56, 0)
 shape = SubResource("RCCacheShape")
 
 [node name="Exit00" type="StaticBody3D" parent="TERRAIN/Room07_Branch"]
-position = Vector3(458, 10.775, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(457.3335, 10.775, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room07_Branch/Exit00" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.4455, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room07_Branch/Exit00"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0810")
 
 [node name="Exit01" type="StaticBody3D" parent="TERRAIN/Room07_Branch"]
-position = Vector3(462, 10.775, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(462.8865, 11.15, 0)
+rotation = Vector3(0, 0, -0.32403)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room07_Branch/Exit01" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.3926, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room07_Branch/Exit01"]
 position = Vector3(0, -0.42, 0)
@@ -4555,3 +4578,145 @@ scale = Vector3(1.4461, 1, 1)
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Switchback/NurseryBank"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("DepthShape_0019")
+
+[node name="RootSiphonDrain" type="Node3D" parent="TERRAIN"]
+position = Vector3(337.1, 4.55, 0)
+script = ExtResource("HiddenPassage")
+sector = 2
+spans = Array[Vector4]([Vector4(0.0, 6.4, 0.0, 0.05), Vector4(6.4, 12.9, 0.05, -1.85), Vector4(12.9, 21.7, -1.85, -2.0)])
+ceiling = PackedVector2Array(4.0, 3.55, 8.4, 3.45, 12.9, 1.7, 16.6, 1.9)
+entry = Vector2(2.4, 4.15)
+rejoin = Vector2(23.9, -0.05)
+reward = Vector2(10.4, -1.09)
+ascent = Vector3(20.48, 0.4, -1.98)
+hatch_width = 2.25
+
+[node name="RootSiphonDrainCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(347.5, 3.46, -0.28)
+script = ExtResource("RCCacheScript")
+sector = 2
+materials = 5
+fixed_supply = "field_pack"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/RootSiphonDrainCache" instance=ExtResource("RCCache")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/RootSiphonDrainCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="RootCrownSplit" type="Area3D" parent="TERRAIN/Room02_Switchback"]
+position = Vector3(69.4665, 2.425, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 6.05
+tint = Color(0.55, 0.92, 0.21, 1)
+launches_flare = false
+hazard_sector = 2
+
+[node name="RootCrownSplitIsland" type="StaticBody3D" parent="TERRAIN/Room02_Switchback" groups=["factory_one_way", "factory_drop_through"]]
+position = Vector3(69.1165, 6.055, 0)
+
+[node name="Deck" parent="TERRAIN/Room02_Switchback/RootCrownSplitIsland" instance=ExtResource("RCDeck")]
+scale = Vector3(0.35833, 0.61905, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Switchback/RootCrownSplitIsland"]
+position = Vector3(0, -0.26, 0)
+shape = SubResource("RootCrownSplitTread")
+
+[node name="RootCrownSplitTrap" type="Area3D" parent="TERRAIN/Room02_Switchback"]
+position = Vector3(74.53001, 6.283, 0)
+script = ExtResource("RCBiome")
+kind = 7
+dimensions = Vector3(1.63655, 1.65, 2.9)
+tint = Color(0.55, 0.92, 0.21, 1)
+period = 4.75
+offset = 1.49
+power = 15
+burnable_spore_pod = true
+
+[node name="GroveRimDrop" type="Area3D" parent="TERRAIN/Room07_Branch"]
+position = Vector3(460.22, 7.775, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 3.1
+tint = Color(0.55, 0.92, 0.21, 1)
+launches_flare = false
+hazard_sector = 2
+
+[node name="CanopyLoaderStep" type="Area3D" parent="TERRAIN/Room06_Lift"]
+position = Vector3(404.50999, 1.625, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 3.15
+tint = Color(0.55, 0.92, 0.21, 1)
+launches_flare = false
+hazard_sector = 2
+
+[node name="RootCanopySpur" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 2
+exploration_branch = true
+spans = Array[Vector4]([Vector4(133.567, 136.567, 3.475, 3.475), Vector4(127.467, 130.667, 5.525, 5.525), Vector4(119.417, 124.517, 6.525, 6.525)])
+entry = Vector2(138.717, 2.075)
+rejoin = Vector2(117.867, 2.075)
+reward = Vector2(129.067, 5.525)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/RootCanopySpur"]
+position = Vector3(119.827, 7.995, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/RootCanopySpur/ReturnShutter"]
+shape = SubResource("RootCanopySpurGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/RootCanopySpur/ReturnShutter"]
+mesh = SubResource("RootCanopySpurGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/RootCanopySpur" groups=["factory_shot_relay"]]
+position = Vector3(123.567, 6.685, 0)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("RCRelayScript")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "SPORE DAMPER"
+pressure_plate = true
+pass_shots_through = false
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/RootCanopySpur/ReturnControl"]
+shape = SubResource("RootCanopySpurRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/RootCanopySpur/ReturnControl"]
+mesh = SubResource("RootCanopySpurRelayMesh")
+
+[node name="RootCanopySpurCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(129.067, 5.525, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("RCCacheScript")
+sector = 2
+materials = 3
+fixed_supply = "field_pack"
+
+[node name="Shell" parent="TERRAIN/RootCanopySpurCache" instance=ExtResource("RCCache")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/RootCanopySpurCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("RootCanopySpurCacheShape")
+
+[node name="FieldEmitter" type="Area3D" parent="TERRAIN/RootCanopySpur"]
+position = Vector3(134.347, 4.175, 0)
+collision_layer = 0
+script = ExtResource("RCBiome")
+kind = 7
+dimensions = Vector3(1.4, 1.65, 2.55)
+period = 6.24
+offset = 2.03
+power = 11
+direction = -1.0
+burnable_spore_pod = true
+tint = Color(0.6, 0.86, 0.31, 1)
+field_control = NodePath("../ReturnControl")

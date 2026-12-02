@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://scripts/biome_zone.gd" id="Zone"]
 
+[ext_resource type="PackedScene" path="res://assets/campaign/scrapyard_expanse/surfaces/shaft.tscn" id="GripArt"]
+
 [sub_resource type="BoxShape3D" id="Step00"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -19,9 +21,6 @@ size = Vector3(4.2, 0.46, 3.2)
 [sub_resource type="BoxShape3D" id="Step02"]
 size = Vector3(4.4, 0.46, 3.2)
 
-[sub_resource type="BoxShape3D" id="Step03"]
-size = Vector3(4.2, 0.46, 3.2)
-
 [sub_resource type="BoxShape3D" id="Step04"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -30,6 +29,9 @@ size = Vector3(4, 0.46, 3.2)
 
 [sub_resource type="BoxShape3D" id="Fork01"]
 size = Vector3(4.6, 0.46, 3.2)
+
+[sub_resource type="BoxShape3D" id="GripShape"]
+size = Vector3(0.79, 2.62, 3.12)
 
 [node name="Breaker Jaw" type="Node3D" groups=["authored_cavern"]]
 metadata/branch_from = 1
@@ -64,16 +66,6 @@ scale = Vector3(1.1, 1, 1)
 [node name="Collider" type="CollisionShape3D" parent="Step02"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("Step02")
-
-[node name="Step03" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
-position = Vector3(18.999, -1.25, 0)
-
-[node name="Deck" parent="Step03" instance=ExtResource("Deck")]
-scale = Vector3(1.05, 1, 1)
-
-[node name="Collider" type="CollisionShape3D" parent="Step03"]
-position = Vector3(0, -0.23, 0)
-shape = SubResource("Step03")
 
 [node name="Step04" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
 position = Vector3(21.999, 0.0, 0)
@@ -129,3 +121,16 @@ dimensions = Vector3(2.0, 1.35, 2.4)
 tint = Color(0.98, 0.6, 0.22, 1)
 period = 5.65
 offset = 0.37
+
+[node name="BreakerHousingGrip" type="StaticBody3D" parent="." groups=["route_wall_kick"]]
+position = Vector3(11.699, 1.64, 0)
+metadata/from = NodePath("../Step02")
+metadata/to = NodePath("../Fork01")
+metadata/run_up = 1.15
+
+[node name="Rib" parent="BreakerHousingGrip" instance=ExtResource("GripArt")]
+position = Vector3(0, 0, -1.19)
+scale = Vector3(1, 0.616471, 1.402)
+
+[node name="Collider" type="CollisionShape3D" parent="BreakerHousingGrip"]
+shape = SubResource("GripShape")

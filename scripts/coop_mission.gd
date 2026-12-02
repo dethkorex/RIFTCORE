@@ -415,8 +415,6 @@ func load_stage(packed: PackedScene = null) -> void:
 	if is_instance_valid(stage):
 		remove_child(stage)
 		stage.queue_free()
-	for shot in get_tree().get_nodes_in_group(&"rift_projectile"):
-		shot.queue_free()
 	operators.clear()
 	enemies.clear()
 	targets.clear()
@@ -616,7 +614,7 @@ func load_stage(packed: PackedScene = null) -> void:
 	for node in stage.find_children("*", "Area3D", true, false):
 		if node.is_in_group(&"pit_flare") or node.is_in_group(&"factory_interior_trap") or node.get_script() == preload("res://scripts/biome_zone.gd"):
 			node.phase_time = func(): return factory_trap_clock
-		if sector == 2 and node.get_script() == preload("res://scripts/biome_zone.gd") and is_instance_valid(node.pod):
+		if node.get_script() == preload("res://scripts/biome_zone.gd") and is_instance_valid(node.pod):
 			node.pod.authority = host
 			jungle_pods.append(node.pod)
 		if node.is_in_group(&"pit_flare") or node.get_script() == preload("res://scripts/foundry_vent.gd"):
@@ -827,9 +825,11 @@ func reset_coop_arena() -> void:
 		resetting_arena = false
 		return
 	for shot in get_tree().get_nodes_in_group(&"rift_projectile"):
-		shot.queue_free()
+		if stage.is_ancestor_of(shot):
+			shot.queue_free()
 	for minion in get_tree().get_nodes_in_group(&"arena_minions"):
-		minion.queue_free()
+		if stage.is_ancestor_of(minion):
+			minion.queue_free()
 	var actors := stage.get_node("Actors")
 	boss.active = false
 	actors.remove_child(boss)
@@ -1583,7 +1583,7 @@ func _physics_process(delta: float) -> void:
 					suspend_remote_input(operators[index], remote)
 		for enemy in enemies:
 			if is_instance_valid(enemy):
-				enemy.target = nearest_operator(enemy.global_position)
+				enemy.select_squad_target(operators, delta)
 		collect_personal_totals()
 		if is_instance_valid(boss) and boss_started:
 			boss.target = nearest_operator(boss.global_position)
@@ -1843,7 +1843,7 @@ func broadcast_state(reliable_operators := false) -> void:
 	var pressure := stage.get_node_or_null("TERRAIN/PressureBreach")
 	boss_state.append(pressure.snapshot() if pressure else [])
 	boss_state.append(security_defeated)
-	if sector == 2:
+	if sector == 2 or not jungle_pods.is_empty():
 		boss_state.append([
 			jungle_pods.map(func(pod): return pod.health <= 0.0),
 			canopy_routes.map(func(route): return route.mist_snapshot()),
@@ -1892,7 +1892,7 @@ func receive_state(remote_act: int, security: PackedFloat32Array, arena: Array, 
 	latest_state = sequence
 	if arena.size() > 20:
 		security_defeated = int(arena[20])
-	if sector == 2 and arena.size() > 21:
+	if arena.size() > 21 and (sector == 2 or not jungle_pods.is_empty()):
 		var jungle: Array = arena[21]
 		for index in mini(jungle_pods.size(), jungle[0].size()):
 			if jungle[0][index]:
@@ -2212,11 +2212,21 @@ func _process(delta: float) -> void:
 			if fresh:
 				operator.clear_trail_on_turn(data[1].y)
 				operator.model_root.rotation = data[1]
+				operator.velocity = data[10]
 				apply_operator_state(operator, data, false)
 				operator.reflect_saber_pose(data[4], float(data[12]) if data.size() > 12 else -1.0)
 				operator.play_character_animation(data[4])
+				operator.update_stride_speed(operator.velocity.x, operator.move_speed)
 				operator.facing = data[5]
 				operator.present_charge(float(data[11]), data[3] >= operator.charged_shot_cost())
+			var swing: Vector4 = data[25] if data.size() > 25 else Vector4(-1, 0, 0, 0)
+			var vine_index := int(swing.x)
+			if vine_index >= 0 and vine_index < canopy_vines.size() and operator.health > 0.0:
+				operator.present_vine_hold(canopy_vines[vine_index].angle_at(swing.y + minf(snapshot_age, .08)), delta)
+			elif operator.climb_pose and operator.climb_pose.vine_swing:
+				operator.climb_pose.influence = move_toward(operator.climb_pose.influence, 0.0, delta * 17.0)
+				if is_zero_approx(operator.climb_pose.influence):
+					operator.climb_pose.vine_swing = false
 		presented_snapshot = latest_operators
 		var fresh_world := latest_security > presented_security
 		for index in enemy_targets.size():
@@ -2360,7 +2370,8 @@ func receive_weapon_sound(remote_act: int, index: int, cue: String, at: Vector3)
 		RiftAudio.play_operator_sound(sound, at)
 
 func send_shot(shot: RiftProjectile) -> void:
-	if not is_instance_valid(shot) or shot.is_queued_for_deletion() or not is_instance_valid(stage) or not stage.is_ancestor_of(shot) or not shot.is_in_group(&"rift_projectile") or not outcome.is_empty():
+	if changing_act or not outcome.is_empty() or not is_instance_valid(shot) or shot.is_queued_for_deletion() \
+			or not is_instance_valid(stage) or not stage.is_ancestor_of(shot) or not shot.is_in_group(&"rift_projectile"):
 		return
 	peer.call_func(receive_shot, shot.global_position, shot.direction, shot.speed, shot.palette, shot.is_charged, shot.is_magma, shot.owner_faction, shot.launch_profile, shot.range_remaining if is_finite(shot.range_remaining) else -1.0, shot.lifetime, shot.get_instance_id(), shot.weapon_id)
 	if not shot.weapon_id.is_empty():
@@ -2375,7 +2386,7 @@ func send_shot(shot: RiftProjectile) -> void:
 		)
 
 func receive_shot(at: Vector3, direction: Vector3, speed: float, tint: Color, charged: bool, magma: bool, faction: String, profile_id := 0, flight_range := -1.0, flight_time := 2.0, shot_id := 0, suit := "") -> void:
-	if host or peer.get_sender_id() != peer.get_host():
+	if host or changing_act or not outcome.is_empty() or not is_instance_valid(stage) or peer.get_sender_id() != peer.get_host():
 		return
 	var shot := RiftProjectile.new()
 	shot.set_meta(&"coop_shot_id", shot_id)
@@ -2386,29 +2397,29 @@ func receive_shot(at: Vector3, direction: Vector3, speed: float, tint: Color, ch
 	shot.weapon_id = suit
 	shot.speed = speed
 	shot.lifetime = flight_time
-	add_child(shot)
+	stage.add_child(shot)
 	shot.global_position = at
 	var sector_style := (profile_id >> 3) if profile_id >= 0 else 0
 	shot.range_remaining = flight_range if flight_range >= 0.0 else INF
 	shot.setup(direction, faction, tint, profile_id == -1, charged, magma, sector_style, profile_id & 7, profile_id == -2)
 
 func receive_suit_impact(remote_act: int, shot_id: int, suit: String, tint: Color, at: Vector3, links: PackedVector3Array) -> void:
-	if host or remote_act != act or peer.get_sender_id() != peer.get_host():
+	if host or remote_act != act or changing_act or not outcome.is_empty() or not is_instance_valid(stage) or peer.get_sender_id() != peer.get_host():
 		return
 	if not links.is_empty():
-		RiftProjectile.draw_reward_hit(self, at, tint, suit, links)
+		RiftProjectile.draw_reward_hit(stage, at, tint, suit, links)
 		return
 	for projectile in get_tree().get_nodes_in_group(&"rift_projectile"):
-		if projectile.get_meta(&"coop_shot_id", 0) == shot_id:
+		if stage.is_ancestor_of(projectile) and projectile.get_meta(&"coop_shot_id", 0) == shot_id:
 			projectile.global_position = at
 			projectile.impact()
 			return
 
 func receive_deflection(remote_act: int, shot_id: int) -> void:
-	if host or remote_act != act or peer.get_sender_id() != peer.get_host():
+	if host or remote_act != act or changing_act or not outcome.is_empty() or not is_instance_valid(stage) or peer.get_sender_id() != peer.get_host():
 		return
 	for shot in get_tree().get_nodes_in_group(&"rift_projectile"):
-		if shot.get_meta(&"coop_shot_id", 0) == shot_id:
+		if stage.is_ancestor_of(shot) and shot.get_meta(&"coop_shot_id", 0) == shot_id:
 			shot.queue_free()
 			return
 

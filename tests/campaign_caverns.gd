@@ -2,6 +2,7 @@ extends "res://tests/level_landings.gd"
 
 ## Run with -- <first sector> <last sector> to split a campaign check.
 func run() -> void:
+	root.get_node("RiftSettings").show_hub_tips = false
 	var args := OS.get_cmdline_user_args()
 	var first := args[0].to_int() if not args.is_empty() else 2
 	var last := args[1].to_int() if args.size() > 1 else 10
@@ -20,6 +21,7 @@ func run() -> void:
 			var actor = game.player
 			actor.remote_input = true
 			actor.invulnerable_time = 10000
+			actor.pit_floor_y = -INF
 			game.set_physics_process(false)
 			for enemy in get_nodes_in_group(&"level_enemies"):
 				enemy.set_physics_process(false)
@@ -45,19 +47,32 @@ func run() -> void:
 					for i in range(1, path.size()):
 						var from := path[i-1] as StaticBody3D
 						var to := path[i] as StaticBody3D
-						var reached := await grounded_jump(actor, from, to, false)
-						if not reached:
-							reached = await grounded_jump(actor, from, to, true)
-						if not reached and to.position.y < from.position.y:
-							reached = await drop_from_ledge(actor, from, to)
-						if not reached and to.position.y < from.position.y:
-							reached = await drop_through_to(actor, from, to)
+						var reached := await traverse(actor, from, to)
 						check(reached, "%s %s -> %s" % [room.get_meta("chamber"), from.name, to.name])
+			var walls := get_nodes_in_group(&"route_wall_kick")
+			check(walls.size() == 1, "%d.%d wall-kick connection count" % [sector, act])
+			for wall: StaticBody3D in walls:
+				var from := wall.get_node(wall.get_meta("from")) as StaticBody3D
+				var to := wall.get_node(wall.get_meta("to")) as StaticBody3D
+				check(await kick_to_deck(actor, from, to, wall, wall.get_meta("run_up")), "%s wall kick reaches %s" % [wall.name, to.name])
+				var fork := wall.get_parent().find_children("Fork*", "StaticBody3D", false, false)
+				var steps := wall.get_parent().find_children("Step*", "StaticBody3D", false, false)
+				var lower_exit := steps[int(wall.get_parent().get_meta("branch_from"))] as StaticBody3D
+				for index in range(fork.find(to), -1, -1):
+					var landing := (fork[index - 1] if index > 0 else lower_exit) as StaticBody3D
+					check(await traverse(actor, fork[index], landing), "%s exit %s -> %s" % [wall.name, fork[index].name, landing.name])
 			game.queue_free()
 			await process_frame
 			await physics_frame
 	print("CAVERN FAILURES ", failures)
 	finish(failures)
+
+func traverse(actor, source: StaticBody3D, landing: StaticBody3D) -> bool:
+	if await grounded_jump(actor, source, landing, false) or await grounded_jump(actor, source, landing, true):
+		return true
+	if landing.position.y >= source.position.y:
+		return false
+	return await drop_from_ledge(actor, source, landing) or await drop_through_to(actor, source, landing)
 
 func drop_through_to(actor, source: StaticBody3D, landing: StaticBody3D) -> bool:
 	var half_width: float = source.get_node("Collider").shape.size.x * .5

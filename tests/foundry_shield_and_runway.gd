@@ -13,6 +13,28 @@ func check(ok: bool, message: String) -> void:
 	print("PASS " if ok else "FAIL ", message)
 	failures += int(not ok)
 
+func check_furnace_lane(game) -> void:
+	var guard = game.game_root.get_node("Actors/FurnaceGuard")
+	var coupler = game.game_root.find_child("FurnaceBleedCoupler", true, false)
+	guard.set_physics_process(false)
+	guard.direction = -1.0
+	guard.shot_windup = 0.0
+	guard.attack_time = 0.0
+	guard.invulnerable_time = 0.0
+	guard.refresh_defense()
+	await frames(3)
+	var muzzle := Vector3(53.2, 1.08, 0.0)
+	var health: float = guard.health
+	game.player.launch_buster(muzzle, Vector3.RIGHT, true, false, 8)
+	await frames(30)
+	check(coupler.triggered, "A buster shot still activates the furnace vent coupler")
+	check(guard.health < health and not guard.guard_active(), "The charged shot continues through the coupler and opens the shield")
+	health = guard.health
+	guard.invulnerable_time = 0
+	game.player.launch_buster(muzzle, Vector3.RIGHT, false, false, 8)
+	await frames(30)
+	check(guard.health < health, "A follow-up shot reaches the guard from the approach")
+
 func check_guard(game) -> void:
 	var guard = game.game_root.get_node("Actors/FurnaceGuard")
 	guard.set_physics_process(false)
@@ -140,6 +162,7 @@ func run() -> void:
 		game.start_game(false, 1)
 		await frames(8)
 		if act == 1:
+			await check_furnace_lane(game)
 			await check_guard(game)
 		await check_boulder(game, act)
 		if act == 1:

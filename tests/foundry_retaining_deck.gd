@@ -23,13 +23,17 @@ func run() -> void:
 	await physics_frame
 	await physics_frame
 	var stage: Node3D = game.game_root
-	var pier := stage.get_node("TERRAIN/CoolingCaverns/PierFoundation1")
+	var pier := stage.get_node("TERRAIN/CoolingCaverns/SplitBasaltPier")
 	var footing := stage.get_node("TERRAIN/CoolingCaverns/PierDrainFooting")
 	for depth in [1.25, 4.5, 12.0, 18.5]:
 		var centre := Vector3(89.55, -9.21 - depth, 0)
 		var hit := trace(stage, centre + Vector3.FORWARD * -3.0, centre)
 		check(hit.get("collider") == (pier if depth < 5 else footing), "solid retaining face at %.2f metres below the tread" % depth)
 	check(trace(stage, Vector3(89.55, -17.85, 3), Vector3(89.55, -17.85, 0)).is_empty(), "drain passes through the pier above its footing")
+	var sill := stage.get_node("TERRAIN/CoolingCaverns/DrainageSill")
+	for x in [105.0, 108.9, 112.8]:
+		var surface := trace(stage, Vector3(x, -6.5, 0), Vector3(x, -8.3, 0))
+		check(surface.get("collider") == sill and absf(surface.position.y + 7.35) < .03, "continuous basalt drain tread at %.1f" % x)
 	for x in [85.7, 93.3, 98.7]:
 		check(trace(stage, Vector3(x, -9, 0), Vector3(x, -14.5, 0)).is_empty(), "open fissure at %.1f" % x)
 	var roof := trace(stage, Vector3(103.1, -9, 0), Vector3(103.1, -14.5, 0))

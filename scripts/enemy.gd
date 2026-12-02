@@ -9,6 +9,7 @@ const Guard := preload("res://scripts/enemy_guard.gd")
 const Catalog := preload("res://scripts/sector_catalog.gd")
 const Difficulty := preload("res://scripts/mission_difficulty.gd")
 const PATROL_SPEEDS := [2.4, 3.6, 1.35, 0.0, 2.5]
+const ATTACK_RANGES := [3.1, 2.0, 4.15, 0.0, 4.6]
 const BASE_HEALTH := [40.0, 55.0, 95.0, 60.0, 35.0]
 const ARMOR := preload("res://assets/enemies/security_finish.gdshader")
 const HEIGHT_ATLAS := preload("res://assets/enemies/security_height.png")
@@ -27,7 +28,7 @@ const LARGE_DROPS := [
 ]
 @export_range(0.0, 1.0) var drop_chance := 0.018
 enum Variant { SCOUT, QUAD, HEAVY, TURRET, FLYER }
-@export var variant: Variant
+@export var variant := Variant.SCOUT
 @export_range(0, 10) var detachment_sector := 0
 @export_range(-1, 5) var patrol_model := -1
 const STANDARD_ROLES := [Variant.SCOUT, Variant.QUAD, Variant.HEAVY, Variant.TURRET, Variant.FLYER, Variant.FLYER]
@@ -78,6 +79,16 @@ var second_act := false
 var difficulty_mode := 0
 var shot_windup := 0.0
 var locked_aim := Vector3.ZERO
+var locked_target: RiftPlayer
+var locked_range := 0.0
+var seen_target: RiftPlayer
+var sight_refresh := 0.0
+var target_visible := false
+var alert_left := 0.0
+var last_seen_x := 0.0
+var retarget_left := 0.0
+var patrol_turn := 1.0
+var sight_probe := PhysicsRayQueryParameters3D.new()
 var ledge_probe := PhysicsRayQueryParameters3D.new()
 var ledge_target := RID()
 
@@ -109,6 +120,8 @@ func _ready() -> void:
 	super._ready()
 	ledge_probe.exclude = [get_rid()]
 	ledge_probe.collision_mask = 1
+	sight_probe.collision_mask = 1
+	sight_probe.hit_from_inside = true
 	patrol_center = global_position.x
 	home_height = global_position.y
 	build_visuals()
@@ -254,31 +267,17 @@ func _physics_process(delta: float) -> void:
 	shot_clock -= delta
 	attack_time = maxf(0.0, attack_time - delta)
 	maneuver_time = maxf(0.0, maneuver_time - delta)
-	var tracking := false
-	if is_instance_valid(target) and target.health > 0.0:
-		var distance := target.global_position.x - global_position.x
-		tracking = absf(distance) < (12.0 if second_act else 8.6) and absf(target.global_position.y - global_position.y) < (5.0 if variant == Variant.FLYER else 2.2)
-		if tracking and shot_windup <= 0.0 and absf(distance) > 0.05:
-			direction = signf(distance)
-		if shot_windup > 0.0:
-			shot_windup = maxf(shot_windup - delta, 0.0)
-			if shot_windup == 0.0 and stagger_left <= 0.0:
-				fire_at_player()
-		elif stagger_left <= 0.0 and tracking and shot_clock <= 0.0 and absf(distance) > 1.45:
-			prepare_shot()
-	if not is_instance_valid(target) or target.health <= 0.0:
-		shot_windup = 0.0
-	if not tracking:
-		var left_edge := maxf(patrol_center - 4.0, patrol_left_limit)
-		var right_edge := minf(patrol_center + 4.0, patrol_right_limit)
-		if direction > 0.0 and global_position.x >= right_edge - .02:
-			direction = -1.0
-		elif direction < 0.0 and global_position.x <= left_edge + .02:
-			direction = 1.0
-	var move_factor := 1.0
-	if maneuver_time > 0.0:
-		move_factor = -0.68 if patrol_model in [0, 5] else 1.78 if variant == Variant.QUAD else 1.0
-	velocity.x = 0.0 if planted_override or shot_windup > 0.0 else direction * move_speed * move_factor
+	var tracking := update_sight(delta)
+	var distance := last_seen_x - global_position.x
+	if tracking and shot_windup <= 0.0 and absf(distance) > .15:
+		direction = signf(distance)
+	if shot_windup > 0.0:
+		shot_windup = maxf(shot_windup - delta, 0.0)
+		if shot_windup == 0.0 and stagger_left <= 0.0:
+			release_shot()
+	elif stagger_left <= 0.0 and tracking and shot_clock <= 0.0 and absf(distance) > 1.45:
+		prepare_shot()
+	velocity.x = walk_speed(tracking, distance)
 	var travel := signf(velocity.x)
 	if is_on_floor() and not is_zero_approx(travel) and variant != Variant.FLYER:
 		var ledge := global_position + Vector3(travel * 0.75, 0.0, 0.0)
@@ -288,9 +287,10 @@ func _physics_process(delta: float) -> void:
 			ledge_target = target_rid
 		ledge_probe.from = ledge
 		ledge_probe.to = ledge + Vector3.DOWN * 1.1
-		if get_world_3d().direct_space_state.intersect_ray(ledge_probe).is_empty():
-			if not tracking:
-				direction = -direction
+		var support := get_world_3d().direct_space_state.intersect_ray(ledge_probe)
+		if support.is_empty() or support.normal.y < .45:
+			if alert_left <= 0.0:
+				patrol_turn = -travel
 			velocity.x = 0.0
 	if stagger_left > 0.0:
 		stagger_left = maxf(0.0, stagger_left - delta)
@@ -305,7 +305,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 28.0 * delta
 	velocity.z = -global_position.z * 12.0
 	velocity.x = clampf(velocity.x, (patrol_left_limit - global_position.x) / delta, (patrol_right_limit - global_position.x) / delta)
+	var attempted_x := velocity.x
 	move_and_slide()
+	if alert_left <= 0.0 and is_on_wall() and absf(attempted_x) > .01:
+		patrol_turn = -signf(attempted_x)
 	if robot and not is_zero_approx(direction):
 		refresh_defense()
 		robot.rotation.y = lerp_angle(robot.rotation.y, direction * PI * 0.5, 1.0 - exp(-14.0 * delta))
@@ -324,6 +327,81 @@ func _physics_process(delta: float) -> void:
 		if support and contact.get_normal().y > 0.62:
 			last_support = support
 			last_ground_local = support.to_local(contact.get_position() + Vector3.UP * 0.42)
+
+func within_detection(candidate: RiftPlayer) -> bool:
+	if not is_instance_valid(candidate) or candidate.health <= 0.0:
+		return false
+	var offset := candidate.global_position - global_position
+	return absf(offset.x) < (12.0 if second_act else 9.6) and absf(offset.y) < (5.0 if variant == Variant.FLYER else 2.7)
+
+func clear_sight(origin: Vector3, to: Vector3, candidate: RiftPlayer) -> bool:
+	sight_probe.from = origin
+	sight_probe.to = to
+	sight_probe.exclude = [get_rid(), candidate.get_rid()] if is_instance_valid(candidate) else [get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(sight_probe).is_empty()
+
+func update_sight(delta: float) -> bool:
+	alert_left = maxf(0.0, alert_left - delta)
+	if not within_detection(target):
+		seen_target = null
+		target_visible = false
+		return false
+	sight_refresh -= delta
+	if target != seen_target or sight_refresh <= 0.0:
+		seen_target = target
+		sight_refresh = .13
+		var side := signf(target.global_position.x - global_position.x)
+		target_visible = clear_sight(global_position + Vector3(side * .72, .13, 0), target.global_position, target)
+	if target_visible:
+		last_seen_x = target.global_position.x
+		alert_left = .9
+	return target_visible
+
+func select_squad_target(squad: Array[RiftPlayer], delta: float) -> void:
+	retarget_left -= delta
+	if retarget_left > 0.0 and is_instance_valid(target) and target.health > 0.0:
+		return
+	retarget_left = .25
+	var nearest: RiftPlayer
+	var closest := INF
+	var visible: RiftPlayer
+	var visible_distance := INF
+	for candidate in squad:
+		if not is_instance_valid(candidate) or candidate.health <= 0.0:
+			continue
+		var offset := candidate.global_position - global_position
+		var distance := offset.length_squared() * (.80 if candidate == target else 1.0)
+		if distance < closest:
+			closest = distance
+			nearest = candidate
+		if distance < visible_distance and within_detection(candidate):
+			var origin := global_position + Vector3(signf(offset.x) * .72, .13, 0)
+			if clear_sight(origin, candidate.global_position, candidate):
+				visible_distance = distance
+				visible = candidate
+	target = visible if is_instance_valid(visible) else nearest
+
+func walk_speed(tracking: bool, distance: float) -> float:
+	if planted_override or variant == Variant.TURRET or shot_windup > 0.0:
+		return 0.0
+	if alert_left > 0.0:
+		var chase_x := clampf(last_seen_x, maxf(patrol_center - 7.2, patrol_left_limit), minf(patrol_center + 7.2, patrol_right_limit))
+		var pursuit := clampf((chase_x - global_position.x) * 1.45, -move_speed, move_speed)
+		if not tracking:
+			return pursuit * .52
+		var range_preference: float = ATTACK_RANGES[variant]
+		var gap := absf(distance) - range_preference
+		if variant in [Variant.SCOUT, Variant.FLYER] and (maneuver_time > 0.0 or gap < -.80):
+			return -direction * move_speed * .7
+		if gap < .25:
+			return 0.0
+		return pursuit * (1.48 if variant == Variant.QUAD and maneuver_time > 0.0 else 1.0)
+	if global_position.x >= minf(patrol_center + 4.0, patrol_right_limit) - .02:
+		patrol_turn = -1.0
+	elif global_position.x <= maxf(patrol_center - 4.0, patrol_left_limit) + .02:
+		patrol_turn = 1.0
+	direction = patrol_turn
+	return direction * move_speed
 
 func present_patrol_motion(speed: float, delta: float) -> void:
 	if not robot or variant in [Variant.TURRET, Variant.FLYER]:
@@ -385,6 +463,8 @@ func take_damage(amount: float, source_position := Vector3.ZERO) -> void:
 	var previous := health
 	super.take_damage(amount, source_position)
 	if health > 0.0 and health < previous:
+		shot_windup = 0.0
+		locked_target = null
 		var side := signf(global_position.x - source_position.x)
 		if is_zero_approx(side):
 			side = -direction
@@ -400,17 +480,26 @@ func damage_on_contact(body: RiftPlayer) -> void:
 	body.take_damage(contact_damage * sector_damage_scale, global_position)
 
 func prepare_shot() -> void:
-	var origin := global_position + Vector3(direction * 0.66, 0.13, 0.0)
-	var sight := PhysicsRayQueryParameters3D.create(origin, target.global_position)
-	sight.exclude = [get_rid(), target.get_rid()]
-	if not get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+	var origin := global_position + Vector3(direction * 0.76, 0.13, 0.0)
+	if not clear_sight(origin, target.global_position, target):
 		shot_clock = 0.23
 		return
-	locked_aim = (target.global_position - origin).normalized()
+	locked_target = target
+	var aim := target.global_position - origin
+	locked_aim = aim.normalized()
+	locked_range = aim.length()
 	shot_windup = Difficulty.windup_time(0.46 if variant in [Variant.HEAVY, Variant.TURRET] else 0.30, difficulty_mode, 0.26)
 	refresh_defense()
 	shot_clock = (randf_range(1.2, 1.65) if variant == Variant.TURRET else randf_range(1.75, 2.6)) * (0.81 if second_act else 1.0) * Difficulty.boss_recovery_scale(difficulty_mode)
 	ATTACK_FX.charge(get_parent(), origin, ATTACK_FX.tint_for(sector_number), shot_windup)
+
+func release_shot() -> void:
+	var origin := global_position + Vector3(direction * .76, .13, 0.0)
+	if within_detection(locked_target) and clear_sight(origin, origin + locked_aim * locked_range, locked_target):
+		fire_at_player()
+	else:
+		shot_clock = .55
+	locked_target = null
 
 func fire_at_player() -> void:
 	attack_time = 0.4
@@ -434,7 +523,7 @@ func fire_at_player() -> void:
 			shot.damage *= .55
 		var role: int = variant if patrol_model < 0 else mini(patrol_model+1, 7)
 		var style := sector_number if patrol_model < 0 else 0
-		shot.setup(locked_aim.rotated(Vector3.BACK, float(angle)), faction, tint, false, variant == Variant.HEAVY, false, style, role)
+		shot.setup(locked_aim.rotated(Vector3.BACK, float(angle) * direction), faction, tint, false, variant == Variant.HEAVY, false, style, role)
 		shot_fired.emit(shot)
 
 func attack_spread() -> Array:

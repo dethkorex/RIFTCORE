@@ -56,6 +56,8 @@
 
 [ext_resource type="PackedScene" path="res://assets/campaign/biolab/caverns/spore_chimney.tscn" id="Authored8"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+
 [sub_resource type="BoxShape3D" id="Checkpoint"]
 size = Vector3(2.1, 1.9, 1.8)
 
@@ -222,10 +224,10 @@ size = Vector3(6.6468, 0.84, 4.8)
 size = Vector3(5.556, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0221"]
-size = Vector3(7.156, 0.46, 4.8)
+size = Vector3(4.283, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0224"]
-size = Vector3(7.156, 0.46, 4.8)
+size = Vector3(3.81333, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0227"]
 size = Vector3(2.1253, 0.46, 4.8)
@@ -297,10 +299,10 @@ size = Vector3(4.106, 0.84, 4.8)
 size = Vector3(4.106, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0326"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(1.90301, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0329"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(2.37332, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0352"]
 size = Vector3(6.456, 0.84, 4.8)
@@ -788,6 +790,27 @@ size = Vector3(7.5162, 0.84, 4.8)
 [sub_resource type="BoxShape3D" id="DepthShape_0029"]
 size = Vector3(3.009, 0.84, 4.8)
 
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="QuarantineSampleCutTread"]
+size = Vector3(2.66, 0.52, 4.8)
+
+[sub_resource type="BoxShape3D" id="SterilePressureReturnGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="SterilePressureReturnGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="SterilePressureReturnRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="SterilePressureReturnRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="SterilePressureReturnCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
+
 [node name="OmegaChimeraSector" type="Node3D"]
 metadata/interior_layout = true
 metadata/encounter_spacing = 1
@@ -987,8 +1010,9 @@ detachment_sector = 7
 patrol_model = 4
 
 [node name="DoseSentry08" parent="Actors" groups=["level_enemies"] instance=ExtResource("turret")]
-position = Vector3(426.87, 9.35, 0)
-patrol_right_limit = 605.282
+position = Vector3(427.5, 8, 0)
+patrol_left_limit = 426
+patrol_right_limit = 430
 detachment_sector = 7
 patrol_model = 5
 
@@ -1011,11 +1035,11 @@ detachment_sector = 7
 patrol_model = -1
 
 [node name="Reinforcement01" parent="Actors" groups=["level_enemies"] instance=ExtResource("scout")]
-position = Vector3(592.282, -0.35, 0.0)
+position = Vector3(587.4, 1.54, 0)
 detachment_sector = 7
 patrol_model = 0
-patrol_left_limit = 590.352
-patrol_right_limit = 594.212
+patrol_left_limit = 585.9
+patrol_right_limit = 588.8
 
 [node name="Reinforcement02" parent="Actors" groups=["level_enemies"] instance=ExtResource("heavy")]
 position = Vector3(120, -0.7, 0)
@@ -1730,24 +1754,24 @@ position = Vector3(0, -0.23, 0)
 shape = SubResource("BoxShape3D_0218")
 
 [node name="WestboundBypass00" type="StaticBody3D" parent="TERRAIN/Room03_Loop" groups=["factory_drop_through"]]
-position = Vector3(135.77, 1.1, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(134.3335, 1.1, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room03_Loop/WestboundBypass00" instance=ExtResource("RCDeck")]
-scale = Vector3(1.1917, 0.54762, 1)
+scale = Vector3(0.71383, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room03_Loop/WestboundBypass00"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("BoxShape3D_0221")
 
 [node name="WestboundBypass01" type="StaticBody3D" parent="TERRAIN/Room03_Loop" groups=["factory_drop_through"]]
-position = Vector3(142.93, 1.1, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(144.6165, 1.34, 0)
+rotation = Vector3(0, 0, -0.12621)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room03_Loop/WestboundBypass01" instance=ExtResource("RCDeck")]
-scale = Vector3(1.1917, 0.54762, 1)
+scale = Vector3(0.63555, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room03_Loop/WestboundBypass01"]
 position = Vector3(0, -0.23, 0)
@@ -2109,24 +2133,24 @@ position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0323")
 
 [node name="Exit00" type="StaticBody3D" parent="TERRAIN/Room04_Shaft"]
-position = Vector3(227, 4.5, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(225.9485, 4.5, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room04_Shaft/Exit00" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.31717, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room04_Shaft/Exit00"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0326")
 
 [node name="Exit01" type="StaticBody3D" parent="TERRAIN/Room04_Shaft"]
-position = Vector3(231, 4.5, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(231.9515, 5.05, 0)
+rotation = Vector3(0, 0, -0.48193)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room04_Shaft/Exit01" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.39555, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room04_Shaft/Exit01"]
 position = Vector3(0, -0.42, 0)
@@ -4973,3 +4997,122 @@ scale = Vector3(0.5005, 1, 1)
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room06_Switchback/ExhaustLip"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("DepthShape_0029")
+
+[node name="QuarantineSampleReturn" type="Node3D" parent="TERRAIN"]
+position = Vector3(14.9, -6.81, 0)
+script = ExtResource("HiddenPassage")
+sector = 7
+spans = Array[Vector4]([Vector4(0.0, 8.9, 0.0, 0.0), Vector4(8.9, 14.05, 0.0, 1.36), Vector4(14.05, 15.1, 1.36, 1.41)])
+ceiling = PackedVector2Array(4.8, 4.06, 7.95, 3.83, 10.5, 3.72)
+entry = Vector2(2.1, 6.51)
+rejoin = Vector2(16.8, 4.81)
+reward = Vector2(10.0, 0.29)
+ascent = Vector3(12.98, 4.57, 1.08)
+hatch_width = 2.55
+seal = Vector2(6.1, 0.0)
+
+[node name="QuarantineSampleReturnCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(24.9, -6.52, -0.28)
+script = ExtResource("RCCacheScript")
+sector = 7
+materials = 5
+fixed_blueprint = "bp_07_00"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/QuarantineSampleReturnCache" instance=ExtResource("RCCache")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/QuarantineSampleReturnCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="QuarantineSampleCut" type="Area3D" parent="TERRAIN/Room03_Loop"]
+position = Vector3(139.6, -1.9, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 6.25
+tint = Color(0.98, 0.47, 0.73, 1)
+launches_flare = false
+hazard_sector = 7
+
+[node name="QuarantineSampleCutIsland" type="StaticBody3D" parent="TERRAIN/Room03_Loop" groups=["factory_one_way", "factory_drop_through"]]
+position = Vector3(139.13, 1.66, 0)
+
+[node name="Deck" parent="TERRAIN/Room03_Loop/QuarantineSampleCutIsland" instance=ExtResource("RCDeck")]
+scale = Vector3(0.44333, 0.61905, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room03_Loop/QuarantineSampleCutIsland"]
+position = Vector3(0, -0.26, 0)
+shape = SubResource("QuarantineSampleCutTread")
+
+[node name="QuarantineSampleCutTrap" type="Area3D" parent="TERRAIN/Room03_Loop"]
+position = Vector3(145.41093, 2.0392, 0)
+script = ExtResource("RCBiome")
+kind = 4
+dimensions = Vector3(2.0, 2.4, 2.9)
+tint = Color(0.98, 0.47, 0.73, 1)
+period = 5.72
+offset = 4.15
+power = 19
+
+[node name="SterilizationStackStep" type="Area3D" parent="TERRAIN/Room04_Shaft"]
+position = Vector3(228.9, 1.5, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 4.0
+tint = Color(0.98, 0.47, 0.73, 1)
+launches_flare = false
+hazard_sector = 7
+
+[node name="SterilePressureReturn" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 7
+exploration_branch = true
+spans = Array[Vector4]([Vector4(285.817, 288.817, 6.12, 6.12), Vector4(279.717, 282.917, 8.17, 8.17), Vector4(271.667, 276.767, 9.17, 9.17)])
+entry = Vector2(290.967, 4.72)
+rejoin = Vector2(270.117, 5.86)
+reward = Vector2(281.317, 8.17)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/SterilePressureReturn"]
+position = Vector3(272.077, 10.64, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/SterilePressureReturn/ReturnShutter"]
+shape = SubResource("SterilePressureReturnGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/SterilePressureReturn/ReturnShutter"]
+mesh = SubResource("SterilePressureReturnGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/SterilePressureReturn" groups=["factory_shot_relay"]]
+position = Vector3(275.817, 9.33, 0)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("RCRelayScript")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "AIRLOCK RELEASE"
+pressure_plate = true
+pass_shots_through = false
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/SterilePressureReturn/ReturnControl"]
+shape = SubResource("SterilePressureReturnRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/SterilePressureReturn/ReturnControl"]
+mesh = SubResource("SterilePressureReturnRelayMesh")
+
+[node name="SterilePressureReturnCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(281.317, 8.17, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("RCCacheScript")
+sector = 7
+materials = 3
+fixed_blueprint = "bp_07_04"
+
+[node name="Shell" parent="TERRAIN/SterilePressureReturnCache" instance=ExtResource("RCCache")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/SterilePressureReturnCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("SterilePressureReturnCacheShape")

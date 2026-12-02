@@ -329,7 +329,7 @@ func verify_live_relay(arguments: PackedStringArray) -> void:
 	home_hub.station_requested.emit("Social")
 	menu.show_page("Party")
 	if host:
-		menu.relay_host.pressed.emit()
+		RiftRelay.host_room("code")
 	else:
 		menu.relay_code.text = arguments[1]
 		menu.relay_join.pressed.emit()
@@ -1260,8 +1260,6 @@ func close_coop_mission(message: String) -> void:
 	remove_child(coop_mission)
 	coop_mission.queue_free()
 	coop_mission = null
-	for shot in get_tree().get_nodes_in_group(&"rift_projectile"):
-		shot.queue_free()
 	if returned:
 		return
 	open_home_hub()

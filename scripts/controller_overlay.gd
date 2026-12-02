@@ -45,14 +45,16 @@ static func cycle_tabs(tabs: TabContainer, step: int) -> void:
 	RiftAudio.play_effect(&"menu_move")
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
 	var step := shoulder_step(event)
 	if step != 0 and is_instance_valid(sections) and sections.is_visible_in_tree():
 		get_viewport().set_input_as_handled()
 		cycle_tabs(sections, step)
 		return
-	if not event is InputEventMouseButton and event.is_action_pressed("pause") and pause_action.is_valid():
-		get_viewport().set_input_as_handled()
-		pause_action.call()
-	elif event.is_action_pressed("ui_cancel") and back_action.is_valid():
+	if event.is_action_pressed("ui_cancel") and back_action.is_valid():
 		get_viewport().set_input_as_handled()
 		back_action.call()
+	elif not event is InputEventMouseButton and event.is_action_pressed("pause") and pause_action.is_valid():
+		get_viewport().set_input_as_handled()
+		pause_action.call()

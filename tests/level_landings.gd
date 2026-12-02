@@ -77,7 +77,41 @@ func grounded_jump(p, a: StaticBody3D, b: StaticBody3D, dash: bool) -> bool:
 			break
 	return false
 
+func kick_to_deck(actor, source: StaticBody3D, landing: StaticBody3D, wall: StaticBody3D, run_up: float) -> bool:
+	var side := signf(wall.global_position.x - source.global_position.x)
+	var start := source.global_position + Vector3.RIGHT * run_up
+	await settle(actor, start)
+	if not grounded_at(actor, start):
+		return false
+	actor.remote_axis.x = side
+	actor.remote_pressed[&"jump"] = true
+	actor.remote_held[&"jump"] = true
+	var kicked := false
+	for tick in 106:
+		if not kicked and actor.wall_grace > 0 and actor.wall_side == side:
+			for index in actor.get_slide_collision_count():
+				if actor.get_slide_collision(index).get_collider() == wall:
+					actor.remote_pressed[&"jump"] = true
+					kicked = true
+					break
+		if kicked:
+			var remaining: float = landing.global_position.x - actor.global_position.x
+			actor.remote_axis.x = clampf(remaining * .72, -1, 1)
+		await physics_frame
+		if kicked and tick > 15 and actor.grounded():
+			for index in actor.get_slide_collision_count():
+				var hit = actor.get_slide_collision(index)
+				if hit.get_collider() == landing and hit.get_normal().y > .6:
+					return true
+			return false
+		if actor.global_position.y < source.global_position.y - 1.5:
+			return false
+	return false
+
 func run() -> void:
+	# Pickup lessons intentionally pause the solo game. This fixture measures
+	# traversal and may land directly on the first of several supply caches.
+	root.get_node("RiftSettings").show_hub_tips = false
 	for i in ROUTES.size():
 		var sector := 1 + floori(i / 2.0)
 		var act := 1 + i % 2
@@ -95,11 +129,19 @@ func run() -> void:
 		var p = game.player
 		p.remote_input = true
 		p.invulnerable_time = 10000
+		p.pit_floor_y = -INF
 		game.set_physics_process(false)
 		for enemy in get_nodes_in_group(&"level_enemies"):
 			enemy.set_physics_process(false)
 			enemy.collision_layer = 0
 		await physics_frame
+		if sector in [1, 4]:
+			var grips := get_nodes_in_group(&"route_wall_kick")
+			check(grips.size() == 1, label + " wall-kick connection count")
+			for wall: StaticBody3D in grips:
+				var from := wall.get_node(wall.get_meta("from")) as StaticBody3D
+				var to := wall.get_node(wall.get_meta("to")) as StaticBody3D
+				check(await kick_to_deck(p, from, to, wall, wall.get_meta("run_up")), label + " wall kick at " + str(wall.name))
 		if sector == 1 and act == 1:
 			# These adjoining tiles are a single runway, before the first jump.
 			await settle(p, Vector3.ZERO)

@@ -183,7 +183,7 @@ func _physics_process(delta: float) -> void:
 		var runup := 0.0
 		if staging:
 			runup = warden_landing_position().x - global_position.x
-			pace = clampf(runup / delta, -8.5, 8.5)
+			pace = clampf(runup / delta, -10.7, 10.7)
 			if absf(runup) > .08:
 				facing = signf(runup)
 		move_in_arena(pace, delta)
@@ -356,7 +356,7 @@ func advance_attack(delta: float) -> void:
 
 func finish_attack() -> void:
 	clear_attack()
-	cooldown = (0.82 - phase_index() * 0.12) * Difficulty.boss_recovery_scale(difficulty_mode, warden)
+	cooldown = (0.65 - phase_index() * 0.10) * Difficulty.boss_recovery_scale(difficulty_mode, warden)
 
 func backdraft_warning() -> float:
 	return WARDEN_BACKDRAFT_WARNING[difficulty_mode]
@@ -872,7 +872,7 @@ func take_damage(amount: float, source_position := Vector3.ZERO) -> void:
 		0: seal = max_health * FIRST_SEAL
 		1: seal = max_health * SECOND_SEAL
 	var remaining_in_phase := health - seal
-	var damage := minf(amount * (1.58 if warden else 1.48), remaining_in_phase)
+	var damage := minf(amount * (1.84 if warden else 1.74), remaining_in_phase)
 	var previous_health := health
 	super.take_damage(damage, source_position)
 	if seal > 0.0 and health < previous_health and damage == remaining_in_phase:

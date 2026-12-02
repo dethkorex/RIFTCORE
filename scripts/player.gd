@@ -197,6 +197,8 @@ var ladder: Node3D
 var jungle_vine: Node3D
 var jungle_swing_time := 0.0
 var jungle_grab_lock := 0.0
+var jungle_grab_blend := 1.0
+var jungle_grab_origin := Vector3.ZERO
 var jungle_release_left := 0.0
 var ladder_lock := 0.0
 var drop_through: Dictionary = {}
@@ -641,12 +643,12 @@ func simulate_movement(delta: float) -> void:
 	apply_ceiling_rebound(incoming_velocity)
 	var landing_speed := incoming_velocity.y
 	if was_airborne and grounded() and landing_speed < -4.0:
-		landing_left = 0.16 if absf(velocity.x) < 3.0 else 0.09
+		landing_left = 0.13 if absf(axis) < 0.17 and absf(velocity.x) < 3.0 else 0.065
 	for index in range(get_slide_collision_count()):
 		var collider := get_slide_collision(index).get_collider()
 		if not local_prediction and is_instance_valid(collider) and collider.has_method("damage_on_contact"):
 			collider.damage_on_contact(self)
-	update_character_visuals(axis)
+	update_character_visuals(axis, delta)
 	if not local_prediction and global_position.y < pit_floor_y:
 		die_in_pit()
 
@@ -676,13 +678,13 @@ func update_jungle_traverse(delta: float) -> bool:
 			# Start the launch this tick without also processing a wall jump.
 			update_one_way_collisions()
 			move_and_slide()
+			update_character_visuals(1.0, delta)
 			return true
 		jungle_swing_time += delta
-		var destination: Vector3 = jungle_vine.hang_at(jungle_swing_time)
+		jungle_grab_blend = minf(1.0, jungle_grab_blend + delta / .115)
+		var destination := jungle_grab_origin.lerp(jungle_vine.hang_at(jungle_swing_time), ease(jungle_grab_blend, .60))
 		var hit := move_and_collide(destination - global_position)
-		if climb_pose:
-			climb_pose.cycle = PI * 0.5
-			climb_pose.influence = move_toward(climb_pose.influence, 1.0, delta * 17.0)
+		present_vine_hold(jungle_vine.angle_at(jungle_swing_time), delta)
 		if hit:
 			jungle_vine = null
 			jungle_grab_lock = 0.26
@@ -700,7 +702,7 @@ func update_jungle_traverse(delta: float) -> bool:
 				route.launch_rider(self)
 				update_one_way_collisions()
 				move_and_slide()
-				update_character_visuals(0.0)
+				update_character_visuals(0.0, delta)
 				return true
 		return false
 	if jungle_grab_lock > 0.0 or shock_stun > 0.0 or movement_axis("climb_down", "climb_up") < 0.4:
@@ -712,12 +714,16 @@ func update_jungle_traverse(delta: float) -> bool:
 		var motion := handle - global_position
 		if test_move(global_transform, motion):
 			continue
-		move_and_collide(motion)
 		jungle_vine = vine
 		jungle_swing_time = 0.0
+		jungle_grab_blend = 0.0
+		jungle_grab_origin = global_position
 		vine.capture(self)
 		velocity = Vector3.ZERO
 		dash_left = 0.0
+		melee_lock = 0.0
+		combo_queued = 0
+		combo_grace = 0.0
 		facing = 1.0
 		model_root.rotation.y = PI * 0.5
 		cancel_charge()
@@ -725,6 +731,12 @@ func update_jungle_traverse(delta: float) -> bool:
 		play_character_animation("idle", true)
 		return true
 	return false
+
+func present_vine_hold(angle: float, delta: float) -> void:
+	if climb_pose:
+		climb_pose.vine_swing = true
+		climb_pose.vine_angle = angle
+		climb_pose.influence = move_toward(climb_pose.influence, 1.0, delta * 17.0)
 
 func die_in_pit() -> void:
 	if health <= 0.0:
@@ -1010,11 +1022,14 @@ func update_ladder(delta: float, axis: float) -> bool:
 			var rise: float = climb_rise(candidate)
 			var has_hatch: bool = candidate.has_meta("hatch_support")
 			var hatch_descent := has_hatch and vertical < 0.0
+			var reach := 0.90 if aerial or dash_grab else 0.63
 			if hatch_descent:
 				var near_top := absf(offset.y - rise - standing_capsule.height * 0.5) < 0.16
 				if not near_top or not action_pressed("climb_down") or absf(axis) > 0.35:
 					continue
-			var reach := float(candidate.get_meta("hatch_landing_distance")) + 0.13 if hatch_descent else (0.90 if aerial or dash_grab else 0.63)
+				reach = climb_opening_half_width(candidate) + standing_capsule.radius + 0.19
+			elif has_hatch:
+				reach = maxf(reach, climb_opening_half_width(candidate))
 			var next_offset_x := offset.x + velocity.x * minf(delta + 0.04, 0.075)
 			var crosses_ladder := not hatch_descent and (dash_grab or aerial) and minf(offset.x, next_offset_x) < reach and maxf(offset.x, next_offset_x) > -reach
 			if (absf(offset.x) < reach or crosses_ladder) and offset.y > minimum and offset.y < rise + (1.05 if hatch_descent else (0.93 if vertical < 0.0 else 0.82)):
@@ -1043,11 +1058,12 @@ func update_ladder(delta: float, axis: float) -> bool:
 	if ladder.has_meta("hatch_support"):
 		ladder_support_exception = ladder.get_meta("hatch_support") as StaticBody3D
 		var top_clearance := top + 0.075
+		var side_clearance := maxf(0.06, climb_opening_half_width(ladder) - standing_capsule.radius - 0.04)
 		if vertical > 0.0 and proposed >= top:
 			# Restore the walk support once the capsule clears the rim. No sideways step is needed.
 			climb_speed = (top_clearance - global_position.y) / delta
 			finished = true
-		elif vertical < 0.0 and global_position.y >= top - 0.14 and absf(target_x - global_position.x) > 0.10:
+		elif vertical < 0.0 and global_position.y >= top - 0.14 and absf(target_x - global_position.x) > side_clearance:
 			climb_speed = 0.0
 	else:
 		if finished:
@@ -1087,9 +1103,13 @@ func update_ladder(delta: float, axis: float) -> bool:
 	if is_instance_valid(charge_orb):
 		charge_orb.global_position = cannon_muzzle(facing)
 	if climb_pose:
+		climb_pose.vine_swing = false
 		climb_pose.influence = move_toward(climb_pose.influence, 1.0, delta * 17.0)
 		climb_pose.cycle = fposmod(climb_pose.cycle + vertical * delta * 16.4, TAU)
 	return true
+
+func climb_opening_half_width(climb: Node3D) -> float:
+	return float(climb.get_meta("hatch_half_width")) * climb.global_basis.x.length()
 
 func finish_climb(completed: bool, axis: float) -> void:
 	clear_ladder_support()
@@ -1117,6 +1137,7 @@ func reset_predicted_position(at: Vector3, motion: Vector3, direction: float) ->
 	hatch_floor = null
 	ladder = null
 	jungle_vine = null
+	jungle_grab_blend = 1.0
 	wall_grace = 0.0
 	wall_side = 0.0
 	wall_sliding = false
@@ -1998,14 +2019,20 @@ func play_ground_locomotion(axis: float, speed: float, top_speed: float) -> void
 		play_character_animation("idle")
 	elif absf(axis) >= threshold:
 		play_character_animation("run")
-		if animation_player:
-			animation_player.speed_scale = clampf(absf(speed) / (top_speed * 0.72), 0.68, 1.4)
 	else:
 		play_character_animation("walk")
-		if animation_player:
+	update_stride_speed(speed, top_speed)
+
+func update_stride_speed(speed: float, top_speed: float) -> void:
+	if not animation_player:
+		return
+	match current_animation:
+		"run":
+			animation_player.speed_scale = clampf(absf(speed) / (top_speed * 0.72), 0.68, 1.4)
+		"walk":
 			animation_player.speed_scale = clampf(absf(speed) / (top_speed * 0.32), 0.45, 1.6)
 
-func update_character_visuals(axis: float) -> void:
+func update_character_visuals(axis: float, delta := 1.0 / 60.0) -> void:
 	if is_instance_valid(rocket_course):
 		if buster_pose:
 			present_buster_pitch(0.0, facing)
@@ -2017,7 +2044,7 @@ func update_character_visuals(axis: float) -> void:
 	var bracing := wall_sliding and not grounded() and dash_left <= 0.0 and melee_lock <= 0.0
 	var in_water:=swim_volume()!=null
 	if model_root:
-		var visual_facing := signf(velocity.x) if not saber_equipped and absf(velocity.x) > 0.65 and fire_lock <= 0.0 and melee_lock <= 0.0 and not guarding else facing
+		var visual_facing := signf(velocity.x) if absf(axis) <= 0.10 and absf(velocity.x) > 0.65 and fire_lock <= 0.0 and melee_lock <= 0.0 and not guarding else facing
 		if bracing:
 			visual_facing = -wall_side
 		elif is_instance_valid(charge_orb):
@@ -2025,13 +2052,21 @@ func update_character_visuals(axis: float) -> void:
 		var swing_side := facing if local_prediction else combo_facing
 		var heading := (PI * 0.5 - 0.22) * swing_side if melee_lock > 0.0 else PI * 0.5 * visual_facing
 		clear_trail_on_turn(heading)
-		model_root.rotation.y = lerp_angle(model_root.rotation.y,heading,1.0-exp(-get_process_delta_time()*12.0)) if in_water else heading
+		var committed_pose := bracing or melee_lock > 0.0 or dash_left > 0.0 or fire_lock > 0.0 or charge_held or guarding
+		if committed_pose and not in_water:
+			model_root.rotation.y = heading
+		elif in_water:
+			model_root.rotation.y = lerp_angle(model_root.rotation.y, heading, 1.0 - exp(-12.0 * delta))
+		else:
+			# Both side-on headings sit around zero. Turning through the front keeps
+			# reversals short and avoids choosing a different 180-degree arc per tick.
+			model_root.rotation.y = lerpf(model_root.rotation.y, heading, 1.0 - exp(-36.0 * delta))
 		var pitch:=0.0
 		if in_water and Vector2(velocity.x,velocity.y).length()>.55:
 			pitch=clampf(atan2(absf(velocity.x),velocity.y+.65),.12,PI-.12)
 		elif in_water:
 			pitch=.12
-		var blend:=1.0-exp(-get_process_delta_time()*9.0)
+		var blend := 1.0 - exp(-9.0 * delta)
 		model_root.rotation.x=lerpf(model_root.rotation.x,pitch,blend)
 		# Rotate around the torso, rather than swinging the entire mesh off its feet.
 		var pivot:=Vector3(0,standing_capsule.height*.5,0)
@@ -2070,6 +2105,9 @@ func play_character_animation(animation_name: String, force := false) -> void:
 		return
 	if not force and current_animation == animation_name:
 		return
+	var stride_phase := -1.0
+	if current_animation in ["walk", "run"] and animation_name in ["walk", "run"] and animation_player.is_playing():
+		stride_phase = fposmod(animation_player.current_animation_position / animation_player.current_animation_length, 1.0)
 	if slide_pose:
 		slide_pose.set("mode", animation_name)
 		slide_pose.influence = 1.0
@@ -2085,7 +2123,14 @@ func play_character_animation(animation_name: String, force := false) -> void:
 		"crouch_shoot": speed_scale = duration / 0.15
 		"saber_cut", "saber_return", "slash_finisher":
 			speed_scale = duration / SWING_DURATIONS[SWING_CLIPS.find(StringName(animation_name))]
-	animation_player.play(animation_name, 0.035 if force or animation_name in ["dash", "slide", "wall_slide"] else 0.10, speed_scale)
+	var blend_time := 0.10
+	if force or animation_name in ["dash", "slide", "wall_slide"]:
+		blend_time = 0.035
+	elif animation_name in ["jump", "fall", "land"]:
+		blend_time = 0.055
+	animation_player.play(animation_name, blend_time, speed_scale)
+	if stride_phase >= 0.0:
+		animation_player.seek(stride_phase * duration)
 
 static func defense_for_experience(total: int) -> float:
 	# Level-based resistance stacks with equipment and buffs, with smaller gains at high levels.

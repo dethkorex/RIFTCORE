@@ -1,8 +1,13 @@
-# RIFTCORE Alpha 6.3.63
+# RIFTCORE Alpha 6.3.64
 
-## Performance
+## Exploration
 
-- Reduced frame hitches during online play. Cloud backup checks skip rereading unchanged saves, and private messaging sets up its session key in the background.
-- Reduced shadow rendering work across missions. Detailed platform surfaces stay visible, while simpler geometry casts their shadows.
-- The animated HUD portrait now updates at 30 FPS independently of gameplay. The sector map draws its terrain lines in a single batch.
-- Buster shots reuse trail, pulse and glow resources during sustained fire.
+- Added one optional route to each of the 20 acts. Explore for hidden caches and unlock shortcuts back to the main path.
+- New routes use sector mechanics including shutoff pods, reversible wind, pump bypass currents, and timed phase treads.
+- Refined cave and platform crossings, and added visible slide markings to the Ember Foundry pressure shutter.
+
+## Combat and controls
+
+- Improved patrol behavior, enemy targeting, and the pacing of boss encounters.
+- Smoothed vine grabs and swinging, plus movement and climb animations.
+- Improved controller focus and navigation in the title and mission menus.

@@ -137,5 +137,22 @@ func run() -> void:
 	mission.apply_operator_state(partner, partner_state, false)
 	check(partner.buster_pose.direction_override.is_zero_approx(), "A legacy downward pose cannot aim the partner's cannon below level")
 	mission.free()
+	check_projectile_lifetime(peer)
 	peer.free()
 	finish(failures)
+
+func check_projectile_lifetime(peer: FakePeer) -> void:
+	var mission = load("res://tests/coop_revival_fixture.gd").new()
+	root.add_child(mission)
+	mission.peer = peer
+	mission.stage = Node3D.new()
+	mission.add_child(mission.stage)
+	mission.receive_shot(Vector3.ZERO, Vector3.RIGHT, 8.0, Color.CYAN, false, false, "enemy")
+	var old_shot := get_first_node_in_group(&"rift_projectile")
+	check(is_instance_valid(old_shot) and old_shot.get_parent() == mission.stage, "A replicated shot belongs to the act that spawned it")
+	mission.changing_act = true
+	mission.receive_shot(Vector3.ZERO, Vector3.RIGHT, 8.0, Color.CYAN, false, false, "enemy")
+	check(get_nodes_in_group(&"rift_projectile").size() == 1, "Co-op ignores shots while changing acts")
+	mission.stage.free()
+	check(not is_instance_valid(old_shot), "Removing an act clears its replicated shots")
+	mission.free()

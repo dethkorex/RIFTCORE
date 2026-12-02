@@ -2,6 +2,7 @@ extends Node3D
 ## Authored, metre-scale layouts. No random generation: changes are reviewable here.
 const FX := preload("res://scripts/abyssal_fx.gd")
 const SYSTEMS := preload("res://scripts/pressure_breach.gd")
+const SPIKE_PIT := preload("res://scripts/spike_pit.gd")
 const KIT := "res://assets/campaign/abyssal_plant/kit/"
 @export var act_number := 1
 var terrain: Node3D
@@ -17,14 +18,15 @@ const ROUTE_ONE := [
 	Vector3(257,8.8,10),Vector3(271.5,7.35,8),Vector3(285.5,5,9),Vector3(300,3.2,10),Vector3(317,0,12),
 	Vector3(333,-5,12),Vector3(348,-5,8),Vector3(359,-2.8,5),Vector3(369,-.6,5),Vector3(380,1.6,8),Vector3(393,3.8,8),
 	Vector3(408,3.8,12),Vector3(423,6,8),Vector3(435,8.2,6),Vector3(446,10.4,6),Vector3(458,10.4,8),
-	Vector3(472,8.2,10),Vector3(486,6,8),Vector3(499,3.8,10),Vector3(514,1.6,10),Vector3(529,.6,12),Vector3(549,.6,20),Vector3(568,.6,18)
+	Vector3(472,8.2,10),Vector3(486,6,8),Vector3(499,3.8,10),Vector3(514,1.6,10),Vector3(529,.6,12),
+	Vector3(548,.6,18),Vector3(559.2,1.65,1.7),Vector3(569,.6,16)
 ]
 const ROUTE_TWO := [
 	Vector3(6,1,28),Vector3(28,3.2,10),Vector3(42,5.4,10),Vector3(56,7.6,10),Vector3(70,9.8,8),Vector3(84,7.6,8),Vector3(98,5.4,8),
 	Vector3(104,4.8,4),Vector3(183,-3.4,18),Vector3(198,-1.2,10),Vector3(211,1,8),Vector3(222,3.2,6),Vector3(232,5.4,6),Vector3(243,7.6,6),Vector3(254,9.8,6),
 	Vector3(268,7.6,8),Vector3(281,5.4,8),Vector3(295,3.2,8),Vector3(309,1,8),Vector3(317,-1.2,6),Vector3(334,12,6),Vector3(339,-3.4,20),
 	Vector3(357,-1.2,12),Vector3(372,.6,10),Vector3(386,2.4,9),Vector3(400,3.3,10),Vector3(415,5.5,10),Vector3(429,7.5,8),
-	Vector3(445,7.6,10),Vector3(461,5.4,10),Vector3(477,3.2,10),Vector3(493,1,10),Vector3(508,.75,10),Vector3(524,.75,12),Vector3(544,.75,20),Vector3(567,.75,24),Vector3(582,.75,8)
+	Vector3(445,7.6,10),Vector3(461,5.4,10),Vector3(477,3.2,10),Vector3(493,1,10),Vector3(508,.75,10),Vector3(524,.75,12),Vector3(543,.75,18),Vector3(567,.75,20),Vector3(582,.75,8)
 ]
 
 func _ready() -> void:
@@ -34,8 +36,11 @@ func _ready() -> void:
 	systems.name = "PressureBreach"
 	systems.act_number = act_number
 	terrain.add_child(systems)
-	for point in (ROUTE_ONE if act_number==1 else ROUTE_TWO):
-		deck(point,(act_number==1 and point.x==408) or (act_number==2 and point.x in [334,357,400]))
+	for point: Vector3 in (ROUTE_ONE if act_number==1 else ROUTE_TWO):
+		var insulated := point.x == 408 or is_equal_approx(point.x, 559.2) if act_number == 1 else point.x in [334.0, 357.0, 400.0]
+		var platform := deck(point, insulated)
+		if act_number == 2 and point.x == 567:
+			platform.name = "ExhaustApproach"
 	if act_number==1: build_act_one()
 	else: build_act_two()
 	build_architecture()
@@ -107,12 +112,13 @@ func relay(index: int, at: Vector3, approach: Vector3) -> void:
 	entry.position = approach
 	$MARKERS.add_child(entry)
 
-func cache(at: Vector3, index: int) -> void:
+func cache(at: Vector3, index: int, recipe := "") -> void:
 	var chest := preload("res://scripts/factory_salvage_chest.gd").new()
 	chest.name="PressureCache%d_%d"%[act_number,index]
 	chest.position=at
 	chest.sector=4
 	chest.materials=5
+	chest.fixed_blueprint = recipe
 	chest.collision_layer=0
 	chest.collision_mask=1
 	chest.add_to_group(&"factory_salvage_chest")
@@ -153,6 +159,15 @@ func electric(at: Vector3, span: float, offset: float) -> void:
 	effect.dimensions=Vector3(span,1,2)
 	decor.add_child(effect)
 	systems.grids.append({"at":at,"span":span,"offset":offset,"fx":effect})
+
+func crossing_pit(label: String, x: float, floor_y: float, width: float) -> void:
+	var pit := SPIKE_PIT.new()
+	pit.name = label
+	pit.position = Vector3(x, floor_y - 3.0, 0)
+	pit.width = width
+	pit.hazard_sector = 4
+	pit.launches_flare = false
+	terrain.add_child(pit)
 
 func turbine(at: Vector3, offset: float) -> void:
 	piece("turbine_shroud",at)
@@ -205,6 +220,25 @@ func climb_wall(x: float, bottom: float, top: float) -> void:
 	skin.rotation.y=PI*.5
 	skin.scale.y=(top-bottom)/5.6
 
+func inspection_grip(label: String, at: Vector3, height: float, entry: NodePath, landing: StaticBody3D, run_up: float) -> void:
+	var grip := StaticBody3D.new()
+	grip.name = label
+	grip.position = at
+	grip.add_to_group(&"route_wall_kick")
+	grip.set_meta("from", entry)
+	grip.set_meta("to", NodePath("../" + str(landing.name)))
+	grip.set_meta("run_up", run_up)
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(.79, height, 3.12)
+	collision.shape = box
+	grip.add_child(collision)
+	var art := preload("res://assets/campaign/abyssal_plant/surfaces/shaft.tscn").instantiate() as Node3D
+	art.position.z = -1.19
+	art.scale = Vector3(1, height / 4.25, 1.402)
+	grip.add_child(art)
+	terrain.add_child(grip)
+
 func turbine_chamber(at: Vector3, profile: PackedVector2Array, label: String) -> void:
 	var shell := preload("res://scripts/cavern_envelope.gd").new()
 	shell.name = label
@@ -242,20 +276,34 @@ func build_act_one() -> void:
 	systems.entry_x=176
 	systems.exit_x=440
 	# A dry inspection loop climbs left above the turbine outlet, then returns to the gate.
-	for shelf in [Vector3(548,2.95,4),Vector3(540,5.05,5),Vector3(532,6.9,5),Vector3(523,5.1,4)]:
+	deck(Vector3(548,2.95,4), true, true).name = "InspectionReturn"
+	for shelf in [Vector3(540,5.05,5),Vector3(532,6.9,5),Vector3(523,5.1,4)]:
 		deck(shelf, true, true)
 	cache(Vector3(532,6.9,0),7)
+	# The pump housing gives the upper inspection loop a forward exit onto the approach.
+	var return_shelf := deck(Vector3(553.5, 6.45, 5.5), true, true)
+	inspection_grip("PumpHousingGrip", Vector3(546.25, 5.865, 0), 1.57, ^"../InspectionReturn", return_shelf, 1.15)
+	for shelf in [Vector3(516,7.1,4.2), Vector3(509,9.15,4.4), Vector3(501,10.9,5.2)]:
+		deck(shelf, true, true)
+	turbine_chamber(Vector3(495,8,0), PackedVector2Array([Vector2(0,8.5),Vector2(8,9.3),Vector2(17,7.2),Vector2(24,6.9)]), "UpperPumpService")
+	cache(Vector3(501,10.9,0), 8, "bp_04_03")
+	crossing_pit("IntakeReturnDrop", 559, .6, 4)
+	electric(Vector3(563.65, 2.0, 0), 2.1, 2.1)
 	# The intake fight has a low insulated bank and one high shelf fed by a vertical jet.
 	for shelf in [Vector3(589,3.05,6),Vector3(601,5.25,5),Vector3(616,3.55,8)]:
 		deck(shelf,true,true).add_to_group(&"arena_player_deck")
 	current(Vector3(596,.6,0),6.2,2.8)
 
 func build_act_two() -> void:
+	crossing_pit("ExhaustBridgeBreak", 554.5, .75, 5)
+	electric(Vector3(561.2, 2.15, 0), 2.1, 3.1)
 	# Drop through the gallery to a recessed bypass; the exhaust returns the player to the next deck.
 	for shelf in [Vector3(518,-2.0,5), Vector3(524,-3.4,4.6), Vector3(532,-3.9,6), Vector3(540,-2.4,4.6)]:
 		deck(shelf, true, true)
 	turbine_chamber(Vector3(511,.75,0), PackedVector2Array([Vector2(0,7.5),Vector2(7,8.8),Vector2(14,7.4),Vector2(27,7),Vector2(33,8.7)]), "ExhaustBypass")
 	cache(Vector3(532,-3.9,0), 6)
+	# The lower intake exhausts through the gap between the main catwalks.
+	current(Vector3(533.25,-7.65,0), 11.05, 1.05)
 	# A flooded S-route: dive under the hanging baffle, rise over the second,
 	# then swim onto a dry landing. There are no walkable stepping stones here.
 	var water:=preload("res://scripts/abyssal_water.gd").new()
@@ -325,9 +373,16 @@ func build_act_two() -> void:
 	deck(Vector3(274,8.8,4),true)
 	current(Vector3(540,-2.4,0), 5.5, 2.5)
 	# Carry the exhaust bypass up through the floor, then make a return jump to its inspection pocket.
-	for shelf in [Vector3(547,3.25,4),Vector3(555,4.9,5),Vector3(564,6.15,5.5),Vector3(572,3.45,4)]:
-		deck(shelf,true,true)
+	deck(Vector3(547,3.25,4),true,true)
+	deck(Vector3(555,4.9,5),true,true)
+	var exhaust_shelf := deck(Vector3(564,6.15,5.5),true,true)
+	deck(Vector3(572,3.45,4),true,true)
+	inspection_grip("ExhaustBaffleGrip", Vector3(568.75, 4.81, 0), 3.08, ^"../ExhaustApproach", exhaust_shelf, -1.15)
 	cache(Vector3(564,6.15,0),7)
+	for shelf in [Vector3(556,8.25,4.8), Vector3(548,10.35,5), Vector3(539,12.1,5.5)]:
+		deck(shelf, true, true)
+	turbine_chamber(Vector3(533,8,0), PackedVector2Array([Vector2(0,10.2),Vector2(8,10.55),Vector2(19,8.35),Vector2(28,6.8)]), "ExhaustOverlook")
+	cache(Vector3(539,12.1,0), 8, "bp_04_00")
 	# The dry lock has opposing balconies. Cross the central jet high or duck underneath the balconies.
 	for shelf in [Vector3(596,3.15,4.5),Vector3(604,5.25,5),Vector3(620,7.0,7),Vector3(627,4.3,4.5)]:
 		deck(shelf,true,true).add_to_group(&"arena_player_deck")
@@ -384,13 +439,17 @@ func build_architecture() -> void:
 
 func place_enemies() -> void:
 	var index:=0
-	var positions: Array=[6,87,131,181,257,317,393,423,472,549] if act_number==1 else [28,56,84,198,268,309,373,401,461,524]
+	var positions: Array=[6,87,131,181,257,317,393,423,472,569] if act_number==1 else [28,56,84,198,268,309,373,401,461,524]
 	var landings:=decks.filter(func(p: Vector3):return roundi(p.x) in positions and p.z>=8)
 	for actor in $Actors.get_children():
 		if not actor is WalkerBot: continue
 		# Spread encounters over wide landings, never on a current exit or thin jump.
 		var p: Vector3=landings[index%landings.size()]
-		actor.position=Vector3(p.x+(1.8 if index>=landings.size() else -1.8),p.y+.95,0)
+		var height := 1.85 if actor.variant == WalkerBot.Variant.FLYER else 0.95
+		actor.position = Vector3(p.x + (1.8 if index >= landings.size() else -1.8), p.y + height, 0)
+		# The children have already run _ready() at their original scene positions.
+		actor.patrol_center = actor.global_position.x
+		actor.home_height = actor.global_position.y
 		actor.patrol_left_limit=p.x-p.z*.5+.65
 		actor.patrol_right_limit=p.x+p.z*.5-.65
 		index+=1

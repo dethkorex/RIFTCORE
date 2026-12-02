@@ -9,6 +9,7 @@ extends StaticBody3D
 @export var floating := false
 @export var heat_key := false
 @export var pressure_plate := false
+@export var pass_shots_through := false
 @onready var platform := get_node_or_null(platform_path) as AnimatableBody3D
 @onready var lamp: MeshInstance3D = $Lamp
 var triggered := false
@@ -33,6 +34,18 @@ func _ready() -> void:
 		push_warning("Missing relay platform at %s." % get_path())
 		return
 	show_state(false)
+	if pass_shots_through:
+		collision_layer = 0
+		var detector := Area3D.new()
+		detector.monitorable = false
+		detector.collision_layer = 0
+		detector.collision_mask = 1
+		detector.add_child($Collider.duplicate())
+		add_child(detector)
+		detector.area_entered.connect(func(area: Area3D):
+			if area is RiftProjectile and not area.spent:
+				hit_by_projectile(area)
+		)
 	if pressure_plate:
 		plate_trigger = Area3D.new()
 		plate_trigger.collision_layer = 0

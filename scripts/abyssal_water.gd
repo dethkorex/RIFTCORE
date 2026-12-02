@@ -107,7 +107,7 @@ func simulate(actor,delta: float) -> void:
 	actor.update_one_way_collisions()
 	actor.move_and_slide()
 	if not contains(actor.global_position): actor.dash_left=0
-	actor.update_character_visuals(axis)
+	actor.update_character_visuals(axis, delta)
 
 func bubble_trail(amount: int,lifetime: float) -> CPUParticles3D:
 	var particles:=CPUParticles3D.new()

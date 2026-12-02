@@ -18,6 +18,7 @@ enum Kind { ICE, WATER, WIND, LOW_GRAVITY, VENT, ELECTRIC, UPDRAFT, MUTATION, SO
 @export var power := 20.0
 @export var terrain_strength := 1.0
 @export var burnable_spore_pod := false
+@export var field_control: NodePath
 @export var plume_collision_scale := Vector3.ONE
 var clock := 0.0
 var effect: Node3D
@@ -33,6 +34,8 @@ var warning_light: OmniLight3D
 var next_hit_by_body: Dictionary = {}
 var phase_time: Callable
 var damage_volume: CollisionShape3D
+var wind_redirected := false
+@onready var control := get_node_or_null(field_control) if not field_control.is_empty() else null
 
 func _ready() -> void:
 	collision_layer = 0
@@ -103,6 +106,8 @@ func shut_down() -> void:
 	if warning_strip:
 		warning_strip.hide()
 		warning_light.hide()
+	if is_instance_valid(control) and control.authority:
+		control.activate()
 
 func build_surface() -> void:
 	var plane := PlaneMesh.new()
@@ -277,6 +282,11 @@ func update_visuals(phase: float, live: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	if kind == Kind.WIND and not wind_redirected and is_instance_valid(control) and control.shown_power == 1:
+		wind_redirected = true
+		direction = -direction
+		if particles:
+			particles.direction.x = direction
 	var length := maxf(period, 2.4)
 	var lead := length * 0.42
 	var reduction := length * 0.75 * (1.0 - crossing_window_scale)

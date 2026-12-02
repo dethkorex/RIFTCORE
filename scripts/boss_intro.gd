@@ -12,7 +12,7 @@ const Beam := preload("res://scripts/deploy_lightning.gd")
 const UI := preload("res://scripts/rift_ui.gd")
 const WardenReveal := preload("res://scripts/foundry_warden_reveal.gd")
 const Materialize := preload("res://assets/vfx/boss_materialize.gdshader")
-const CHARGE_TIME := 1.30
+const CHARGE_TIME := 0.94
 
 static func mount_pad(boss: Combatant, floor_y: float, tint: Color) -> Node3D:
 	var arena := boss.get_parent()
@@ -84,7 +84,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 		var floor_focus := focus.lerp(pad.global_position, .41)
 		aim(camera, floor_focus, approach)
 		pad.pulse()
-		await get_tree().create_timer(.17, false).timeout
+		await get_tree().create_timer(.13, false).timeout
 		var beam := Beam.new()
 		add_child(beam)
 		beam.global_position = pad.global_position + Vector3.UP * .12
@@ -96,7 +96,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 			if animate.is_valid():
 				animate.call(get_process_delta_time(), 0.0, 1.0 - weight, 0.0, 0.0)
 			aim(camera, floor_focus.lerp(focus, weight), approach)
-		, 0.0, 1.0, .58)
+		, 0.0, 1.0, .49)
 		await arrival.finished
 		for mesh in silhouette:
 			if is_instance_valid(mesh):
@@ -115,7 +115,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 			if animate.is_valid():
 				animate.call(get_process_delta_time(), 0.0, brace, 0.0, 0.0)
 			aim(camera, focus, approach + Vector3.DOWN * brace * 0.13)
-		, 0.0, 1.0, 0.25)
+		, 0.0, 1.0, 0.19)
 		await recovery.finished
 
 		var hero_offset := Vector3(-wide * 0.32, 0.42, wide * 0.91)
@@ -129,7 +129,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 			if animate.is_valid():
 				animate.call(get_process_delta_time(), 0.0, 0.0, weight, 0.0)
 			aim(camera, focus.lerp(hero_focus, weight), approach.lerp(hero_offset, weight))
-		, 0.0, 1.0, 0.52)
+		, 0.0, 1.0, 0.42)
 		await pose.finished
 
 		var charge_tint := Color("d45aff") if jungle and act == 2 else tint
@@ -167,7 +167,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 		RiftProjectile.suit_flash(impact, boss.global_position, charge_tint, true)
 		charge_fx.extinguish()
 		title_card.queue_free()
-		await get_tree().create_timer(0.45, false).timeout
+		await get_tree().create_timer(0.25, false).timeout
 
 	if DisplayServer.get_name() != "headless":
 		await play_dialogue(camera, boss, head, height, title, tint, sector, act, online)
@@ -197,7 +197,7 @@ func play(rig: SideCameraRig, boss: Combatant, floor_y: float, title: String, ti
 	var camera_from := camera.transform
 	var destination := rig.global_transform.affine_inverse() * (Transform3D(rig.global_basis, view_at) * gameplay_camera)
 	var pullback := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	pullback.tween_method(func(weight: float): camera.transform = camera_from.interpolate_with(destination, weight), 0.0, 1.0, 0.60)
+	pullback.tween_method(func(weight: float): camera.transform = camera_from.interpolate_with(destination, weight), 0.0, 1.0, 0.46)
 	await pullback.finished
 	rig.global_position = view_at
 	camera.transform = gameplay_camera

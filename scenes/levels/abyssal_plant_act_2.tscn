@@ -32,6 +32,16 @@
 
 [ext_resource type="PackedScene" path="res://scenes/levels/volt_kraken.tscn" id="boss"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+[ext_resource type="PackedScene" path="res://assets/campaign/abyssal_plant/salvage_cache.glb" id="PassageCacheModel"]
+[ext_resource type="Script" path="res://scripts/factory_salvage_chest.gd" id="PassageCacheCode"]
+
+[ext_resource type="Script" path="res://scripts/factory_interior_relay.gd" id="ExpeditionRelay"]
+
+[ext_resource type="Script" path="res://scripts/biome_zone.gd" id="ExpeditionHazard"]
+
+[ext_resource type="Script" path="res://scripts/abyssal_current.gd" id="BranchPumpCurrent"]
+
 [sub_resource type="BoxShape3D" id="Checkpoint"]
 size = Vector3(2.1, 1.9, 1.8)
 
@@ -51,6 +61,24 @@ ambient_light_source = 3
 ambient_light_color = Color(0.7542, 0.8776, 0.8837, 1.0000)
 ambient_light_energy = 0.91
 tonemap_mode = 2
+
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="DryLockObservationWalkGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="DryLockObservationWalkGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="DryLockObservationWalkRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="DryLockObservationWalkRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="DryLockObservationWalkCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
 
 [node name="VoltKrakenSector" type="Node3D"]
 metadata/interior_layout = true
@@ -273,3 +301,102 @@ patrol_model = 2
 position = Vector3(0, 1.35, 0)
 script = ExtResource("camera_rig")
 minimum_follow_y = -20.0
+
+[node name="ExhaustIntakeUnderflow" type="Node3D" parent="TERRAIN"]
+position = Vector3(521.8, -7.45, 0)
+script = ExtResource("HiddenPassage")
+sector = 4
+spans = Array[Vector4]([Vector4(0.0, 7.0, 0.0, 0.0), Vector4(7.0, 12.4, 0.0, -0.6), Vector4(12.4, 19.6, -0.6, 0.15)])
+ceiling = PackedVector2Array(5.1, 3.25, 7.0, 2.7, 8.35, 2.75)
+entry = Vector2(2.2, 4.05)
+rejoin = Vector2(21.2, 8.2)
+reward = Vector2(9.2, -0.24)
+baffle = Vector3(6.3, 1.13, 1.4)
+
+[node name="ExhaustIntakeUnderflowCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(531, -7.69, -0.28)
+script = ExtResource("PassageCacheCode")
+sector = 4
+materials = 5
+fixed_blueprint = "bp_04_02"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/ExhaustIntakeUnderflowCache" instance=ExtResource("PassageCacheModel")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/ExhaustIntakeUnderflowCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="DryLockObservationWalk" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 4
+exploration_branch = true
+spans = Array[Vector4]([Vector4(418.57, 421.57, 18.4, 18.4), Vector4(412.47, 415.67, 20.45, 20.45), Vector4(404.42, 409.52, 21.45, 21.45)])
+entry = Vector2(423.72, 17)
+rejoin = Vector2(402.87, 17)
+reward = Vector2(414.07, 20.45)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/DryLockObservationWalk"]
+position = Vector3(404.83, 22.92, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/DryLockObservationWalk/ReturnShutter"]
+shape = SubResource("DryLockObservationWalkGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/DryLockObservationWalk/ReturnShutter"]
+mesh = SubResource("DryLockObservationWalkGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/DryLockObservationWalk" groups=["factory_shot_relay"]]
+position = Vector3(408.57, 21.61, 0)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("ExpeditionRelay")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "EQUALIZER HATCH"
+pressure_plate = true
+pass_shots_through = false
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/DryLockObservationWalk/ReturnControl"]
+shape = SubResource("DryLockObservationWalkRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/DryLockObservationWalk/ReturnControl"]
+mesh = SubResource("DryLockObservationWalkRelayMesh")
+
+[node name="DryLockObservationWalkCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(414.07, 20.45, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("PassageCacheCode")
+sector = 4
+materials = 3
+fixed_blueprint = "bp_04_05"
+
+[node name="Shell" parent="TERRAIN/DryLockObservationWalkCache" instance=ExtResource("PassageCacheModel")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/DryLockObservationWalkCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("DryLockObservationWalkCacheShape")
+
+[node name="ReturnJet" type="Node3D" parent="TERRAIN/DryLockObservationWalk"]
+position = Vector3(403.17, 19.825, 0)
+script = ExtResource("BranchPumpCurrent")
+dimensions = Vector3(3.1, 3.2, 3.0)
+speed = 4.6
+direction = Vector3(-1, 0, 0)
+bypass_control = NodePath("../ReturnControl")
+
+[node name="FieldEmitter" type="Area3D" parent="TERRAIN/DryLockObservationWalk"]
+position = Vector3(419.35, 19.1, 0)
+collision_layer = 0
+script = ExtResource("ExpeditionHazard")
+kind = 5
+dimensions = Vector3(1.4, 1.65, 2.55)
+period = 6.58
+offset = 4.06
+power = 16
+direction = -1.0
+tint = Color(0.34, 0.87, 0.79, 1)

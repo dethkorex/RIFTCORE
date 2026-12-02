@@ -92,7 +92,7 @@ func take_damage(amount: float, source_position := Vector3.ZERO) -> void:
 	if rebuild_left > 0.0 and amount >= 55.0:
 		rebuild_left = 0.0
 		recovery = 1.0
-	super.take_damage(amount * (1.24 if recovery > 0.0 else 1.0), source_position)
+	super.take_damage(amount * (1.45 if recovery > 0.0 else 1.0), source_position)
 
 func damage_on_contact(player: RiftPlayer) -> void:
 	if not active or contact_left > 0.0:
@@ -152,7 +152,10 @@ func _physics_process(delta: float) -> void:
 			warning.queue_free()
 		execute(attack)
 		attack = ""
-		cooldown = (0.82 if stage == 0 else (0.61 if stage == 1 else 0.44)) * Difficulty.boss_recovery_scale(difficulty_mode) + recovery
+		# Keep the punish window after heavy attacks, then start the next tell
+		# immediately instead of adding a second full idle beat.
+		var ready_delay: float = [0.66, 0.49, 0.37][stage] * Difficulty.boss_recovery_scale(difficulty_mode)
+		cooldown = maxf(ready_delay, recovery + 0.14 if recovery > 0.0 else 0.0)
 
 func windup() -> void:
 	var pattern: Array = PATTERNS[sector_number]
@@ -164,7 +167,7 @@ func windup() -> void:
 	strike_x = clampf(target.global_position.x, left - 0.8, right + 0.8)
 	strike_dir = signf(strike_x - global_position.x) if absf(strike_x - global_position.x) > 0.25 else facing
 	facing = strike_dir
-	cooldown = Difficulty.windup_time(0.84 - phase() * 0.11, difficulty_mode, 0.49)
+	cooldown = Difficulty.windup_time(0.78 - phase() * 0.10, difficulty_mode, 0.46)
 	warning = Node3D.new()
 	add_child(warning)
 	warning.top_level = true

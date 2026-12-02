@@ -56,6 +56,8 @@
 
 [ext_resource type="PackedScene" path="res://assets/campaign/scrapyard_expanse/caverns/breaker_jaw.tscn" id="Authored8"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+
 [sub_resource type="BoxShape3D" id="Checkpoint"]
 size = Vector3(2.1, 1.9, 1.8)
 
@@ -138,10 +140,10 @@ size = Vector3(0.79, 2.6, 4)
 size = Vector3(7.906, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0100"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(2.178, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0103"]
-size = Vector3(4.006, 0.84, 4.8)
+size = Vector3(2.49347, 0.84, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0126"]
 size = Vector3(2.156, 0.84, 4.8)
@@ -354,10 +356,10 @@ size = Vector3(5.006, 0.84, 4.8)
 size = Vector3(4.906, 0.28, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0451"]
-size = Vector3(4.606, 0.46, 4.8)
+size = Vector3(2.36301, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0454"]
-size = Vector3(4.606, 0.46, 4.8)
+size = Vector3(1.81449, 0.46, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0457"]
 size = Vector3(6.536, 0.46, 4.8)
@@ -752,6 +754,27 @@ size = Vector3(10.616, 0.84, 4.8)
 [sub_resource type="BoxShape3D" id="DepthShape_0024"]
 size = Vector3(13.819, 0.84, 4.8)
 
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="RecoveryPressBreakTread"]
+size = Vector3(2.15, 0.52, 4.8)
+
+[sub_resource type="BoxShape3D" id="RecoveryRamInspectionGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="RecoveryRamInspectionGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="RecoveryRamInspectionRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="RecoveryRamInspectionRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="RecoveryRamInspectionCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
+
 [node name="RustRevenantSector" type="Node3D"]
 metadata/interior_layout = true
 metadata/encounter_spacing = 1
@@ -921,8 +944,9 @@ detachment_sector = 9
 patrol_model = -1
 
 [node name="ScrapSentry03" parent="Actors" groups=["level_enemies"] instance=ExtResource("flyer")]
-position = Vector3(120.14, 14.15, 0)
-patrol_right_limit = 568.212
+position = Vector3(121.4, 12.75, 0)
+patrol_left_limit = 120.1
+patrol_right_limit = 123.2
 detachment_sector = 9
 patrol_model = -1
 
@@ -1255,24 +1279,24 @@ position = Vector3(0, 0.56, 0)
 shape = SubResource("RCCacheShape")
 
 [node name="Exit00" type="StaticBody3D" parent="TERRAIN/Room02_Branch"]
-position = Vector3(79, 7.95, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(78.086, 7.95, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room02_Branch/Exit00" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.363, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Branch/Exit00"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("BoxShape3D_0100")
 
 [node name="Exit01" type="StaticBody3D" parent="TERRAIN/Room02_Branch"]
-position = Vector3(83, 7.95, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(83.814, 7.575, 0)
+rotation = Vector3(0, 0, 0.30552)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room02_Branch/Exit01" instance=ExtResource("RCDeck")]
-scale = Vector3(0.66667, 1, 1)
+scale = Vector3(0.41558, 1.0, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room02_Branch/Exit01"]
 position = Vector3(0, -0.42, 0)
@@ -2505,24 +2529,24 @@ position = Vector3(0, -0.14, 0)
 shape = SubResource("BoxShape3D_0448")
 
 [node name="MiddleWest00" type="StaticBody3D" parent="TERRAIN/Room05_Switchback" groups=["factory_drop_through"]]
-position = Vector3(308.5, 8.66, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(307.3785, 8.66, 0)
+rotation = Vector3(0, 0, 0.0)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room05_Switchback/MiddleWest00" instance=ExtResource("RCDeck")]
-scale = Vector3(0.76667, 0.54762, 1)
+scale = Vector3(0.39384, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room05_Switchback/MiddleWest00"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("BoxShape3D_0451")
 
 [node name="MiddleWest01" type="StaticBody3D" parent="TERRAIN/Room05_Switchback" groups=["factory_drop_through"]]
-position = Vector3(313.1, 8.66, 0)
-rotation = Vector3(0, 0, 0)
+position = Vector3(314.58151, 9.045, 0)
+rotation = Vector3(0, 0, -0.43826)
 collision_layer = 1
 
 [node name="Art" parent="TERRAIN/Room05_Switchback/MiddleWest01" instance=ExtResource("RCDeck")]
-scale = Vector3(0.76667, 0.54762, 1)
+scale = Vector3(0.30242, 0.54762, 1.0)
 
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room05_Switchback/MiddleWest01"]
 position = Vector3(0, -0.23, 0)
@@ -4764,3 +4788,134 @@ scale = Vector3(2.3022, 1, 1)
 [node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room05_Switchback/ScrapBale"]
 position = Vector3(0, -0.42, 0)
 shape = SubResource("DepthShape_0024")
+
+[node name="MagnetArmRaceway" type="Node3D" parent="TERRAIN"]
+position = Vector3(7.7, -5.3, 0)
+script = ExtResource("HiddenPassage")
+sector = 9
+spans = Array[Vector4]([Vector4(0.0, 8.0, 0.0, 0.0), Vector4(8.0, 15.5, 0.0, 1.25)])
+ceiling = PackedVector2Array(4.7, 4.6, 7.8, 5.1, 10.95, 5.48, 12.1, 5.48)
+entry = Vector2(2.4, 4.2)
+rejoin = Vector2(17.2, 8.55)
+reward = Vector2(10.2, 0.37)
+ascent = Vector3(13.94, 7.25, 0.99)
+hatch_width = 2.35
+baffle = Vector3(6.68, 1.19, 1.6)
+
+[node name="MagnetArmRacewayCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(17.9, -4.93, -0.28)
+script = ExtResource("RCCacheScript")
+sector = 9
+materials = 5
+fixed_supply = "guard_film"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/MagnetArmRacewayCache" instance=ExtResource("RCCache")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/MagnetArmRacewayCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="RecoveryPressBreak" type="Area3D" parent="TERRAIN/Room05_Switchback"]
+position = Vector3(311.16, 5.66, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 5.2
+tint = Color(1, 0.52, 0.18, 1)
+launches_flare = false
+hazard_sector = 9
+
+[node name="RecoveryPressBreakIsland" type="StaticBody3D" parent="TERRAIN/Room05_Switchback" groups=["factory_one_way", "factory_drop_through"]]
+position = Vector3(311.48, 9.9, 0)
+
+[node name="Deck" parent="TERRAIN/Room05_Switchback/RecoveryPressBreakIsland" instance=ExtResource("RCDeck")]
+scale = Vector3(0.35833, 0.61905, 1)
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/Room05_Switchback/RecoveryPressBreakIsland"]
+position = Vector3(0, -0.26, 0)
+shape = SubResource("RecoveryPressBreakTread")
+
+[node name="RecoveryPressBreakTrap" type="Area3D" parent="TERRAIN/Room05_Switchback"]
+position = Vector3(314.92654, 10.9833, 0)
+script = ExtResource("RCBiome")
+kind = 9
+dimensions = Vector3(0.93652, 3.9, 2.9)
+tint = Color(1, 0.52, 0.18, 1)
+period = 5.73
+offset = 4.22
+power = 19
+
+[node name="MagnetSortingDrop" type="Area3D" parent="TERRAIN/Room02_Branch"]
+position = Vector3(80.9, 4.95, 0)
+script = ExtResource("RCPit")
+collision_layer = 0
+width = 3.45
+tint = Color(1, 0.52, 0.18, 1)
+launches_flare = false
+hazard_sector = 9
+
+[node name="RecoveryRamInspection" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 9
+exploration_branch = true
+spans = Array[Vector4]([Vector4(294.067, 297.367, 9.03, 9.03), Vector4(286.142, 291.092, 10.73, 10.73), Vector4(278.767, 283.267, 12.23, 12.23), Vector4(270.892, 276.442, 13.68, 13.68)])
+entry = Vector2(300.517, 7.83)
+rejoin = Vector2(269.342, 10.41)
+reward = Vector2(281.017, 12.23)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/RecoveryRamInspection"]
+position = Vector3(271.302, 15.15, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/RecoveryRamInspection/ReturnShutter"]
+shape = SubResource("RecoveryRamInspectionGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/RecoveryRamInspection/ReturnShutter"]
+mesh = SubResource("RecoveryRamInspectionGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/RecoveryRamInspection" groups=["factory_shot_relay"]]
+position = Vector3(275.492, 13.84, 0)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("RCRelayScript")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "PRESS RETURN"
+pressure_plate = true
+pass_shots_through = false
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/RecoveryRamInspection/ReturnControl"]
+shape = SubResource("RecoveryRamInspectionRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/RecoveryRamInspection/ReturnControl"]
+mesh = SubResource("RecoveryRamInspectionRelayMesh")
+
+[node name="RecoveryRamInspectionCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(281.017, 12.23, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("RCCacheScript")
+sector = 9
+materials = 3
+fixed_supply = "guard_film"
+
+[node name="Shell" parent="TERRAIN/RecoveryRamInspectionCache" instance=ExtResource("RCCache")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/RecoveryRamInspectionCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("RecoveryRamInspectionCacheShape")
+
+[node name="FieldEmitter" type="Area3D" parent="TERRAIN/RecoveryRamInspection"]
+position = Vector3(296.74, 10.68, 0)
+collision_layer = 0
+script = ExtResource("RCBiome")
+kind = 9
+dimensions = Vector3(1.4, 3.1, 2.55)
+period = 7.08
+offset = 1.3
+power = 16
+direction = -1.0
+tint = Color(0.95, 0.53, 0.23, 1)

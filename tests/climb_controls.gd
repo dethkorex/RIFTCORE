@@ -30,7 +30,8 @@ func run() -> void:
 	await frames(5)
 	var platform := (load("res://assets/campaign/neon_factory/terrain/climb_platform_center.tscn") as PackedScene).instantiate() as Node3D
 	game.game_root.add_child(platform)
-	platform.global_position = Vector3(-20, 8, 0)
+	# Test the hatch assembly above the mission geometry so its ceiling is clear.
+	platform.global_position = Vector3(-20, 40, 0)
 	await frames(5)
 	var chosen := platform.get_node("Assembly/Climb") as Node3D
 	actor.global_position = chosen.global_position + Vector3(-0.75, 1.13, 0)
@@ -79,9 +80,8 @@ func run() -> void:
 	collider.shape = box
 	solid.add_child(collider)
 	game.game_root.add_child(solid)
-	solid.global_position = Vector3(-25, 11, 0)
-	actor.global_position = solid.global_position + Vector3(0, 1.4, 0)
-	actor.velocity = Vector3.ZERO
+	solid.global_position = Vector3(-50, 40, 0)
+	actor.reset_predicted_position(solid.global_position + Vector3(0, 1.4, 0), Vector3.ZERO, 1.0)
 	await frames(30)
 	down.axis_value = 1.0
 	dash.pressed = true
@@ -100,4 +100,38 @@ func run() -> void:
 	check(actor.dash_left > 0.0, "B dashes on a solid floor when standing")
 	dash.pressed = false
 	Input.parse_input_event(dash)
+	await check_wide_hatch(game, actor, "neon_factory", "center", 1.0)
+	await check_wide_hatch(game, actor, "machine_jungle", "left", 1.0)
+	await check_wide_hatch(game, actor, "machine_jungle", "right", -1.0)
 	finish(errors)
+
+func check_wide_hatch(game, actor, sector: String, anchor: String, inside: float) -> void:
+	var prefab := load("res://assets/campaign/%s/terrain/climb_platform_%s.tscn" % [sector, anchor]) as PackedScene
+	var platform := prefab.instantiate() as Node3D
+	game.game_root.add_child(platform)
+	platform.global_position = Vector3(-68, 40, 0)
+	await frames(3)
+	var climb := platform.get_node("Assembly/Climb") as Node3D
+	var support := climb.get_meta("hatch_support") as StaticBody3D
+	var shape := support.get_node("Collider").shape as BoxShape3D
+	var label := "%s %s hatch" % [sector, anchor]
+	check(shape.size.x >= 1.3 and shape.size.z >= 1.3, label + " has a wider climb opening")
+	var top := Vector3(climb.global_position.x, platform.global_position.y + .87, climb.global_position.z)
+	actor.reset_predicted_position(top + Vector3.RIGHT * inside * 1.17, Vector3.ZERO, -inside)
+	await frames(10)
+	check(actor.grounded(), label + " supports standing next to the opening")
+	Input.action_press("climb_down")
+	await frames(14)
+	check(actor.ladder == climb and actor.global_position.y < top.y - .10, label + " accepts a climb down from the rim")
+	await frames(ceili(float(climb.get("rise")) / 2.85 * 60.0) + 10)
+	Input.action_release("climb_down")
+	check(not is_instance_valid(actor.ladder) and actor.global_position.y < top.y - 2.5, label + " clears the full descent")
+	actor.reset_predicted_position(climb.global_position + Vector3.UP, Vector3.ZERO, inside)
+	await frames(7)
+	Input.action_press("climb_up")
+	await frames(ceili(float(climb.get("rise")) / 2.85 * 60.0) + 25)
+	Input.action_release("climb_up")
+	check(actor.grounded() and not is_instance_valid(actor.ladder) and absf(actor.global_position.y - top.y) < .14,
+		label + " clears the rim and stands on top after climbing up")
+	platform.queue_free()
+	await frames(2)

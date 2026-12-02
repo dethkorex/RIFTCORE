@@ -73,6 +73,10 @@
 
 [ext_resource type="PackedScene" path="res://assets/neon_factory/foundry/warden_kick_column.tscn" id="WardenKickColumn"]
 
+[ext_resource type="Script" path="res://scripts/campaign_passage.gd" id="HiddenPassage"]
+
+[ext_resource type="Script" path="res://scripts/biome_zone.gd" id="ExpeditionHazard"]
+
 [sub_resource type="StandardMaterial3D" id="RelayCableJacket"]
 albedo_color = Color(0.55, 0.27, 0.07, 1)
 emission_enabled = true
@@ -156,6 +160,24 @@ size = Vector3(0.49, 0.43, 0.025)
 [sub_resource type="BoxShape3D" id="WardenHeaderShape"]
 size = Vector3(0.79, 8.5, 4.25)
 
+[sub_resource type="BoxShape3D" id="PassageCacheBounds"]
+size = Vector3(1.52, 1.45, 1.6)
+
+[sub_resource type="BoxShape3D" id="QuenchGaugeWalkGateShape"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxMesh" id="QuenchGaugeWalkGateMesh"]
+size = Vector3(0.26, 2.94, 3.48)
+
+[sub_resource type="BoxShape3D" id="QuenchGaugeWalkRelayShape"]
+size = Vector3(0.52, 0.38, 1.28)
+
+[sub_resource type="BoxMesh" id="QuenchGaugeWalkRelayMesh"]
+size = Vector3(0.65, 0.30, 1.65)
+
+[sub_resource type="BoxShape3D" id="QuenchGaugeWalkCacheShape"]
+size = Vector3(1.45, 1.5, 1.64)
+
 [node name="NeonFactoryTest" type="Node3D" unique_id=2076805959]
 metadata/interior_layout = true
 metadata/foundry_route_revision = 4
@@ -238,16 +260,20 @@ period = 4.2
 molten_visual = true
 
 [node name="FurnaceDeck00" parent="TERRAIN" unique_id=1873601540 instance=ExtResource("GroundFloor")]
-transform = Transform3D(1.11111, 0, 0, 0, 1, 0, 0, 0, 1, 52.33333, 0, 0)
+position = Vector3(51.37083, 0.0, 0)
+rotation = Vector3(0, 0, 0.0)
+scale = Vector3(0.79028, 1, 1)
 
 [node name="FurnaceDeck01" parent="TERRAIN" unique_id=1678879958 instance=ExtResource("GroundFloor")]
-transform = Transform3D(1.11111, 0, 0, 0, 1, 0, 0, 0, 1, 59, 0, 0)
+position = Vector3(59.7125, 0.05, 0)
+rotation = Vector3(0, 0, -0.01908)
+scale = Vector3(0.87377, 1, 1)
 
 [node name="FurnaceDeck02" parent="TERRAIN" unique_id=1571863945 instance=ExtResource("Floor")]
 transform = Transform3D(1.11111, 0, 0, 0, 1, 0, 0, 0, 1, 65.66667, 0, 0)
 
 [node name="FurnaceVent" type="Area3D" parent="TERRAIN" unique_id=583222788]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.95, 0.0836, 0)
 script = ExtResource("Hazard")
 offset = 1.3
 period = 3.9
@@ -654,7 +680,7 @@ transform = Transform3D(0.9, 0, 0, 0, 0.62, 0, 0, 0, 1, 258.8, 4.55, 0)
 transform = Transform3D(1, 0, 0, 0, 0.6925, 0, 0, 0, 1, 238.65, 0.335, 0)
 
 [node name="PumpMaintenanceCache" type="Area3D" parent="TERRAIN" unique_id=921758333 groups=["factory_salvage_chest"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 264.5, 6.75, 0)
+position = Vector3(264.5, 8.35, 0)
 collision_layer = 0
 script = ExtResource("ChestCode")
 
@@ -917,7 +943,19 @@ deck_depth = 2.7
 climb_height = 7.35
 
 [node name="CraneInspectionLoft" parent="TERRAIN" unique_id=656844192 instance=ExtResource("Grate")]
-transform = Transform3D(0.48, 0, 0, 0, 0.5, 0, 0, 0, 1, 264.5, 6.75, 0)
+position = Vector3(264.5, 8.35, 0)
+scale = Vector3(0.71, 0.5, 1)
+
+[node name="PumpCraneKickBrace" parent="TERRAIN" groups=["route_wall_kick"] instance=ExtResource("Wall")]
+position = Vector3(257.05, 7.615, 0)
+scale = Vector3(1, 0.4675, 0.735)
+metadata/from = NodePath("../PumpSuspendedLanding00")
+metadata/to = NodePath("../CraneInspectionLoft")
+metadata/run_up = 1.15
+
+[node name="Mount" parent="TERRAIN/PumpCraneKickBrace" instance=ExtResource("DecorBrace")]
+position = Vector3(0, 0, -2.60)
+scale = Vector3(0.94, 0.94, 0.55)
 
 [node name="BossFloorPorts" type="Node3D" parent="TERRAIN" unique_id=268029262]
 
@@ -964,6 +1002,7 @@ script = ExtResource("RelayCode")
 platform_path = NodePath("../BleedSpool")
 travel = Vector3(0, -0.3, 0)
 operation = "BLEED FURNACE VENT"
+pass_shots_through = true
 
 [node name="Collider" type="CollisionShape3D" parent="TERRAIN/FurnaceBleedCoupler" unique_id=1043118627]
 shape = SubResource("BleedTarget")
@@ -1647,7 +1686,7 @@ transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 1.19, 159, 8.6, -0.52)
 transform = Transform3D(0.316667, 0, 0, 0, 1, 0, 0, 0, 1.19, 266, 12.4, -0.52)
 
 [node name="InspectionLoftBack" parent="DECOR" unique_id=927921294 instance=ExtResource("InteriorShell")]
-transform = Transform3D(0.78, 0, 0, 0, 0.81, 0, 0, 0, 0.42, 264.32, 6.45, -1.92)
+transform = Transform3D(0.78, 0, 0, 0, 0.67, 0, 0, 0, 0.42, 264.32, 8.05, -1.92)
 
 [node name="BleederFeed" parent="DECOR" unique_id=816891823 instance=ExtResource("PurgeFeed")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 0, -1.68)
@@ -1659,10 +1698,12 @@ scale = Vector3(1, 0.8, 1)
 [node name="Actors" type="Node3D" parent="." unique_id=462344053]
 
 [node name="IntakeScout" type="CharacterBody3D" parent="Actors" unique_id=197201385 groups=["damageable_enemies", "level_enemies"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.91, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.4, 1.69, 0)
 script = ExtResource("enemy")
 variant = 0
 detachment_sector = 1
+patrol_left_limit = 33.65
+patrol_right_limit = 35.15
 
 [node name="VentSentry" type="CharacterBody3D" parent="Actors" unique_id=354648612 groups=["damageable_enemies", "level_enemies"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.91, 0)
@@ -1765,7 +1806,7 @@ patrol_left_limit = 261.1
 patrol_right_limit = 263.8
 
 [node name="PumpCraneGuard" type="CharacterBody3D" parent="Actors" unique_id=1078253643 groups=["damageable_enemies", "level_enemies"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 249.5, 3.58, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 249.5, 4.34, 0)
 script = ExtResource("enemy")
 variant = 3
 detachment_sector = 1
@@ -1969,3 +2010,92 @@ scale = Vector3(1.88, 1.18, 1)
 [node name="OutletRamManifold" parent="DECOR" instance=ExtResource("SluicePump")]
 position = Vector3(255.15, -11.96, -2.05)
 scale = Vector3(0.8, 0.8, 0.75)
+
+[node name="PressureGaugeUnderpass" type="Node3D" parent="TERRAIN"]
+position = Vector3(-41, 0.35, 0)
+script = ExtResource("HiddenPassage")
+sector = 1
+spans = Array[Vector4]([Vector4(0, 9.6, 0.0, 0.65), Vector4(12.5, 16.8, 1.7, 1.7)])
+ceiling = PackedVector2Array(5, 5.05, 7.4, 5.2, 10.3, 5.45, 13, 5.2)
+entry = Vector2(18.2, 5.45)
+rejoin = Vector2(-1.7, -2.35)
+reward = Vector2(6.5, 0.46)
+entry_walk_off = -2.9
+
+[node name="PressureGaugeUnderpassCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(-34.5, 0.81, -0.28)
+script = ExtResource("ChestCode")
+sector = 1
+materials = 5
+fixed_supply = "guard_film"
+collision_layer = 0
+collision_mask = 1
+
+[node name="Casing" parent="TERRAIN/PressureGaugeUnderpassCache" instance=ExtResource("Chest")]
+
+[node name="Trigger" type="CollisionShape3D" parent="TERRAIN/PressureGaugeUnderpassCache"]
+position = Vector3(0, 0.66, 0)
+shape = SubResource("PassageCacheBounds")
+
+[node name="BleederServiceGap" type="Area3D" parent="TERRAIN"]
+position = Vector3(55.41666, -3.0, 0)
+script = ExtResource("Pit")
+collision_layer = 0
+width = 3.35
+tint = Color(1, 0.51, 0.22, 1)
+molten_visual = true
+shot_height = 4.65
+period = 5.2
+
+[node name="QuenchGaugeWalk" type="Node3D" parent="TERRAIN"]
+script = ExtResource("HiddenPassage")
+sector = 1
+exploration_branch = true
+spans = Array[Vector4]([Vector4(14.87, 18.37, 1.95, 1.95), Vector4(8.02, 11.72, 3.7, 3.7), Vector4(0.62, 5.62, 5.25, 5.25), Vector4(-6.03, -1.83, 6.15, 6.15), Vector4(-14.88, -9.88, 4.85, 4.85)])
+entry = Vector2(20.72, 0)
+rejoin = Vector2(-16.43, 0)
+reward = Vector2(-3.93, 6.15)
+
+[node name="ReturnShutter" type="AnimatableBody3D" parent="TERRAIN/QuenchGaugeWalk"]
+position = Vector3(-14.47, 6.32, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="TERRAIN/QuenchGaugeWalk/ReturnShutter"]
+shape = SubResource("QuenchGaugeWalkGateShape")
+
+[node name="Panel" type="MeshInstance3D" parent="TERRAIN/QuenchGaugeWalk/ReturnShutter"]
+mesh = SubResource("QuenchGaugeWalkGateMesh")
+
+[node name="ReturnControl" type="StaticBody3D" parent="TERRAIN/QuenchGaugeWalk" groups=["factory_shot_relay"]]
+position = Vector3(-10.83, 5.48, 0)
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("RelayCode")
+platform_path = NodePath("../ReturnShutter")
+travel = Vector3(0, 3.35, 0)
+operation = "SLIDE GATE"
+pressure_plate = false
+pass_shots_through = true
+
+[node name="Collider" type="CollisionShape3D" parent="TERRAIN/QuenchGaugeWalk/ReturnControl"]
+shape = SubResource("QuenchGaugeWalkRelayShape")
+
+[node name="Lamp" type="MeshInstance3D" parent="TERRAIN/QuenchGaugeWalk/ReturnControl"]
+mesh = SubResource("QuenchGaugeWalkRelayMesh")
+
+[node name="QuenchGaugeWalkCache" type="Area3D" parent="TERRAIN" groups=["factory_salvage_chest"]]
+position = Vector3(-3.93, 6.15, 0)
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("ChestCode")
+sector = 1
+materials = 3
+fixed_supply = "guard_film"
+
+[node name="Shell" parent="TERRAIN/QuenchGaugeWalkCache" instance=ExtResource("Chest")]
+position = Vector3(0, 0, -0.4)
+
+[node name="Pickup" type="CollisionShape3D" parent="TERRAIN/QuenchGaugeWalkCache"]
+position = Vector3(0, 0.62, 0)
+shape = SubResource("QuenchGaugeWalkCacheShape")

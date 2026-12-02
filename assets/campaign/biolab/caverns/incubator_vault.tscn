@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://scripts/biome_zone.gd" id="Zone"]
 
+[ext_resource type="PackedScene" path="res://assets/campaign/biolab/surfaces/shaft.tscn" id="GripArt"]
+
 [sub_resource type="BoxShape3D" id="Step00"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -19,9 +21,6 @@ size = Vector3(4, 0.46, 3.2)
 [sub_resource type="BoxShape3D" id="Step02"]
 size = Vector3(4.5, 0.46, 3.2)
 
-[sub_resource type="BoxShape3D" id="Step03"]
-size = Vector3(3.3, 0.46, 3.2)
-
 [sub_resource type="BoxShape3D" id="Step04"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -30,6 +29,9 @@ size = Vector3(3.7, 0.46, 3.2)
 
 [sub_resource type="BoxShape3D" id="Fork01"]
 size = Vector3(4.8, 0.46, 3.2)
+
+[sub_resource type="BoxShape3D" id="GripShape"]
+size = Vector3(0.79, 3.43, 3.12)
 
 [node name="Incubator Vault" type="Node3D" groups=["authored_cavern"]]
 metadata/branch_from = 2
@@ -64,16 +66,6 @@ scale = Vector3(1.125, 1, 1)
 [node name="Collider" type="CollisionShape3D" parent="Step02"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("Step02")
-
-[node name="Step03" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
-position = Vector3(20.0, 0.65, 0)
-
-[node name="Deck" parent="Step03" instance=ExtResource("Deck")]
-scale = Vector3(0.825, 1, 1)
-
-[node name="Collider" type="CollisionShape3D" parent="Step03"]
-position = Vector3(0, -0.23, 0)
-shape = SubResource("Step03")
 
 [node name="Step04" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
 position = Vector3(22.0, 0.0, 0)
@@ -130,3 +122,16 @@ tint = Color(0.76, 0.4, 1, 1)
 period = 5.35
 offset = 0.37
 burnable_spore_pod = true
+
+[node name="IncubatorSpineGrip" type="StaticBody3D" parent="." groups=["route_wall_kick"]]
+position = Vector3(0.25, 4.235, 0)
+metadata/from = NodePath("../Step00")
+metadata/to = NodePath("../Fork01")
+metadata/run_up = 1.15
+
+[node name="Rib" parent="IncubatorSpineGrip" instance=ExtResource("GripArt")]
+position = Vector3(0, 0, -1.19)
+scale = Vector3(1, 0.807059, 1.402)
+
+[node name="Collider" type="CollisionShape3D" parent="IncubatorSpineGrip"]
+shape = SubResource("GripShape")

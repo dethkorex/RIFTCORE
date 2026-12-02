@@ -1,5 +1,15 @@
 {
 	"rooms": {
+		"crown_inspection_ridge": {
+			"notes": "Branch above the shaft crown. Follow the rising inspection platforms and use the return plate to reach the recovery walk.",
+			"path": "TERRAIN/CrownInspectionRidge",
+			"position": [
+				6770,
+				-61
+			],
+			"title": "Crown Inspection Ridge",
+			"type": "Reward"
+		},
 		"apron": {
 			"notes": "Take the elevated islands above the sump.",
 			"path": "TERRAIN/HotApronIsland",
@@ -139,6 +149,13 @@
 			],
 			"title": "Fuel service gallery",
 			"type": "Route"
+		},
+		"fuel_cache": {
+			"notes": "From the repair balcony, kick off the fuel-line brace to reach the upper cache. The upper deck leads east to the meter approach.",
+			"path": "TERRAIN/FuelLineUpperCache",
+			"position": [2880.0, 0.0],
+			"title": "Fuel Line Cache",
+			"type": "Reward"
 		},
 		"gantry": {
 			"notes": "Jump the grates for the upper supply cache.",
@@ -389,9 +406,18 @@
 			],
 			"title": "Discharge Passage",
 			"type": "Route"
+		},
+		"ash_return": {
+			"notes": "Step off the discharge shelf and slide west under the ash baffle. The maintenance floor reconnects below the hoist.",
+			"path": "TERRAIN/HoistAshReturn",
+			"position": [-270.0, 430.0],
+			"title": "Hoist Ash Return",
+			"type": "Reward"
 		}
 	},
 	"routes": [
+		["chute", "crown_inspection_ridge"],
+		["crown_inspection_ridge", "room_3297011"],
 		[
 			"entry",
 			"gantry"
@@ -467,6 +493,14 @@
 		[
 			"trench",
 			"gallery"
+		],
+		[
+			"trench",
+			"fuel_cache"
+		],
+		[
+			"fuel_cache",
+			"meter"
 		],
 		[
 			"meter",
@@ -599,6 +633,8 @@
 		[
 			"discharge",
 			"entry"
-		]
+		],
+		["discharge", "ash_return"],
+		["ash_return", "transfer_lock"]
 	]
 }

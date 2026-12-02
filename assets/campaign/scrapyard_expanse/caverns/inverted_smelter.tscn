@@ -28,9 +28,6 @@ size = Vector3(5.4, 0.46, 3.2)
 [sub_resource type="BoxShape3D" id="Step05"]
 size = Vector3(4.2, 0.46, 3.2)
 
-[sub_resource type="BoxShape3D" id="Step06"]
-size = Vector3(3.9, 0.46, 3.2)
-
 [sub_resource type="BoxShape3D" id="Step07"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -119,16 +116,6 @@ scale = Vector3(1.05, 1, 1)
 [node name="Collider" type="CollisionShape3D" parent="Step05"]
 position = Vector3(0, -0.23, 0)
 shape = SubResource("Step05")
-
-[node name="Step06" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
-position = Vector3(42.0, -2.169, 0)
-
-[node name="Deck" parent="Step06" instance=ExtResource("Deck")]
-scale = Vector3(0.975, 1, 1)
-
-[node name="Collider" type="CollisionShape3D" parent="Step06"]
-position = Vector3(0, -0.23, 0)
-shape = SubResource("Step06")
 
 [node name="Step07" type="StaticBody3D" parent="." groups=["factory_one_way", "factory_drop_through"]]
 position = Vector3(46.0, -1.45, 0)

@@ -12,6 +12,8 @@
 
 [ext_resource type="Script" path="res://scripts/breakable_barricade.gd" id="Break"]
 
+[ext_resource type="PackedScene" path="res://assets/campaign/buried_archives/surfaces/shaft.tscn" id="GripArt"]
+
 [sub_resource type="BoxShape3D" id="Step00"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -35,6 +37,9 @@ size = Vector3(4.4, 0.46, 3.2)
 
 [sub_resource type="BoxShape3D" id="Fork02"]
 size = Vector3(5, 0.46, 3.2)
+
+[sub_resource type="BoxShape3D" id="GripShape"]
+size = Vector3(0.79, 1.93, 3.12)
 
 [node name="Glyph Treasury" type="Node3D" groups=["authored_cavern"]]
 metadata/branch_from = 3
@@ -149,3 +154,16 @@ offset = 0.37
 position = Vector3(6.83, 4.25, 0)
 script = ExtResource("Break")
 accent = Color(0.99, 0.68, 0.28, 1)
+
+[node name="GlyphPillarGrip" type="StaticBody3D" parent="." groups=["route_wall_kick"]]
+position = Vector3(0.25, 3.485, 0)
+metadata/from = NodePath("../Step00")
+metadata/to = NodePath("../Fork02")
+metadata/run_up = 1.15
+
+[node name="Rib" parent="GlyphPillarGrip" instance=ExtResource("GripArt")]
+position = Vector3(0, 0, -1.19)
+scale = Vector3(1, 0.454118, 1.402)
+
+[node name="Collider" type="CollisionShape3D" parent="GlyphPillarGrip"]
+shape = SubResource("GripShape")

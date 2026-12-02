@@ -232,7 +232,7 @@ func simulate(actor: RiftPlayer, delta: float) -> void:
 	actor.velocity.z = -actor.global_position.z * 18.0
 	actor.facing = 1.0
 	actor.move_and_slide()
-	actor.update_character_visuals(1.0)
+	actor.update_character_visuals(1.0, delta)
 	actor.fire_lock = maxf(0.0, actor.fire_lock - delta)
 	if not actor.local_prediction:
 		actor.update_charge(delta)

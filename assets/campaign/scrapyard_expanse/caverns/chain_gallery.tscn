@@ -10,6 +10,8 @@
 
 [ext_resource type="Script" path="res://scripts/biome_zone.gd" id="Zone"]
 
+[ext_resource type="PackedScene" path="res://assets/campaign/scrapyard_expanse/surfaces/shaft.tscn" id="GripArt"]
+
 [sub_resource type="BoxShape3D" id="Step00"]
 size = Vector3(4, 0.46, 3.2)
 
@@ -30,6 +32,9 @@ size = Vector3(4.2, 0.46, 3.2)
 
 [sub_resource type="BoxShape3D" id="Fork02"]
 size = Vector3(4.7, 0.46, 3.2)
+
+[sub_resource type="BoxShape3D" id="GripShape"]
+size = Vector3(0.79, 3.43, 3.12)
 
 [node name="Chain Gallery" type="Node3D" groups=["authored_cavern"]]
 metadata/branch_from = 2
@@ -129,3 +134,16 @@ dimensions = Vector3(2.0, 1.35, 2.4)
 tint = Color(0.98, 0.6, 0.22, 1)
 period = 5.65
 offset = 0.74
+
+[node name="ChainGuideGrip" type="StaticBody3D" parent="." groups=["route_wall_kick"]]
+position = Vector3(0.25, 4.235, 0)
+metadata/from = NodePath("../Step00")
+metadata/to = NodePath("../Fork02")
+metadata/run_up = 1.15
+
+[node name="Rib" parent="ChainGuideGrip" instance=ExtResource("GripArt")]
+position = Vector3(0, 0, -1.19)
+scale = Vector3(1, 0.807059, 1.402)
+
+[node name="Collider" type="CollisionShape3D" parent="ChainGuideGrip"]
+shape = SubResource("GripShape")
